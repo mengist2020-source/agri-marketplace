@@ -1,6 +1,9 @@
 const express = require('express');
 const { Sequelize, DataTypes } = require('sequelize');
+const TelegramBot = require('node-telegram-bot-api');
+
 const app = express();
+const PORT = process.env.PORT || 3000;
 
 // ==========================================
 // 1. DATABASE CONNECTION
@@ -14,14 +17,11 @@ const sequelize = new Sequelize(process.env.DATABASE_URL, {
 // ==========================================
 // 2. DEFINE MODELS
 // ==========================================
-const Branch = sequelize.define('Branch', { name: DataTypes.STRING, is_main: DataTypes.BOOLEAN });
-const User = sequelize.define('User', { name: DataTypes.STRING, role: DataTypes.STRING, branch_id: DataTypes.INTEGER });
-
 const Listing = sequelize.define('Listing', { 
   code: DataTypes.STRING, 
   commodity: DataTypes.STRING, 
   price: DataTypes.FLOAT, 
-  seller_id: DataTypes.INTEGER, 
+  seller_chat_id: DataTypes.STRING, 
   status: DataTypes.STRING,
   is_exportable: DataTypes.BOOLEAN,
   is_ecx_mandatory: DataTypes.BOOLEAN
@@ -31,191 +31,171 @@ const Negotiation = sequelize.define('Negotiation', {
   code: DataTypes.STRING, 
   listing_code: DataTypes.STRING, 
   price: DataTypes.FLOAT, 
-  buyer_id: DataTypes.INTEGER, 
+  buyer_chat_id: DataTypes.STRING, 
   status: DataTypes.STRING 
 });
 
 const Agreement = sequelize.define('Agreement', { 
   code: DataTypes.STRING, 
   total: DataTypes.FLOAT, 
-  buyer_comm: DataTypes.FLOAT, 
-  seller_comm: DataTypes.FLOAT, 
-  ecx_payin: DataTypes.FLOAT,
-  deal_type: DataTypes.STRING // 'ECX' or 'LOCAL'
+  deal_type: DataTypes.STRING
 });
 
-function makeCode(prefix) { return prefix + '-' + Math.floor(1000 + Math.random() * 9000); }
+const makeCode = (prefix) => prefix + '-' + Math.floor(1000 + Math.random() * 9000);
 
 // ==========================================
-// 3. API ROUTES
+// 3. START EXPRESS (Keeps Render Awake)
 // ==========================================
-
-app.get('/', (req, res) => res.send('<h2>🌾 Agri-Marketplace API is LIVE!</h2><p>Go to <b>/setup</b> to start.</p>'));
-
-// Route 1: Setup
-app.get('/setup', async (req, res) => {
-  try {
-    await sequelize.sync({ force: true });
-    await Branch.bulkCreate([
-      { name: 'Adama Head Office', is_main: true },
-      { name: 'Addis Ababa Branch', is_main: false },
-      { name: 'Hawassa Branch', is_main: false },
-      { name: 'Bahir Dar Branch', is_main: false },
-      { name: 'Gondar Branch', is_main: false }
-    ]);
-    await User.create({ name: 'Abebe', role: 'seller', branch_id: 1 });
-    await User.create({ name: 'Sara', role: 'buyer', branch_id: 1 });
-    res.send('<h3>✅ Database Reset!</h3><p>Next step: Go to <b>/post</b> (for Coffee/ECX) or <b>/post-local</b> (for Onions/Local).</p>');
-  } catch (error) {
-    res.status(500).send(`<h3>❌ Database Error</h3><p>${error.message}</p>`);
-  }
-});
-
-// Route 2A: Post ECX Commodity (Exportable)
-app.get('/post', async (req, res) => {
-  try {
-    const listing = await Listing.create({
-      code: makeCode('LST'),
-      commodity: 'Yirgacheffe Coffee (Export Grade)',
-      price: 12000,
-      seller_id: 1,
-      status: 'active',
-      is_exportable: true,
-      is_ecx_mandatory: true
-    });
-    res.send(`<h3>☕ Seller Posted Coffee!</h3><p>Code: <b>${listing.code}</b></p><p>⚠️ <b>ECX Mandatory & Exportable</b></p><p>Next step: Go to <b>/browse</b></p>`);
-  } catch (error) {
-    res.status(500).send(`<h3>❌ Error</h3><p>${error.message}</p>`);
-  }
-});
-
-// Route 2B: Post Local Commodity (Non-ECX)
-app.get('/post-local', async (req, res) => {
-  try {
-    const listing = await Listing.create({
-      code: makeCode('LST'),
-      commodity: 'Red Onions (Local)',
-      price: 4000,
-      seller_id: 1,
-      status: 'active',
-      is_exportable: false,
-      is_ecx_mandatory: false
-    });
-    res.send(`<h3>🧅 Seller Posted Onions!</h3><p>Code: <b>${listing.code}</b></p><p>✅ <b>Local Trade (Non-ECX)</b></p><p>Next step: Go to <b>/browse</b></p>`);
-  } catch (error) {
-    res.status(500).send(`<h3>❌ Error</h3><p>${error.message}</p>`);
-  }
-});
-
-// Route 3: Browse
-app.get('/browse', async (req, res) => {
-  try {
-    const listings = await Listing.findAll({ where: { status: 'active' } });
-    if (listings.length === 0) return res.send('<h3>📋 No active listings.</h3><p>Go to /post or /post-local first.</p>');
-    
-    let html = '<h3>📋 Active Listings</h3>';
-    listings.forEach(l => {
-      const ecxTag = l.is_ecx_mandatory ? '⚠️ ECX Mandatory' : '✅ Local Trade';
-      html += `<p>Code: <b>${l.code}</b> | ${l.commodity} | ${l.price} ETB<br><small>${ecxTag}</small></p>`;
-    });
-    html += '<p>Next step: Go to <b>/offer</b>.</p>';
-    res.send(html);
-  } catch (error) {
-    res.status(500).send(`<h3>❌ Error</h3><p>${error.message}</p>`);
-  }
-});
-
-// Route 4: Offer
-app.get('/offer', async (req, res) => {
-  try {
-    const listing = await Listing.findOne({ where: { status: 'active' } });
-    if (!listing) return res.send('<h3>❌ No active listings.</h3>');
-    
-    await Negotiation.create({
-      code: makeCode('NEG'),
-      listing_code: listing.code,
-      price: listing.price - 500, // Buyer offers slightly lower
-      buyer_id: 2,
-      status: 'open'
-    });
-    await listing.update({ status: 'negotiating' });
-    
-    res.send(`<h3>🛒 Buyer (Sara) Offered ${listing.price - 500} ETB for ${listing.code}</h3><p>Next step: Go to <b>/deal</b> to accept and sign.</p>`);
-  } catch (error) {
-    res.status(500).send(`<h3>❌ Error</h3><p>${error.message}</p>`);
-  }
-});
-
-// Route 5: Deal Signed (Smart Routing based on ECX rules)
-app.get('/deal', async (req, res) => {
-  try {
-    const neg = await Negotiation.findOne({ where: { status: 'open' } });
-    if (!neg) return res.send('<h3>❌ No open negotiations.</h3><p>Run /setup -> /post (or /post-local) -> /offer first.</p>');
-    
-    const listing = await Listing.findOne({ where: { code: neg.listing_code } });
-    await neg.update({ status: 'deal_agreed' });
-
-    const qty = 100; // Quintals
-    const total = neg.price * qty; 
-
-    // 🔀 SMART ROUTING LOGIC
-    if (listing.is_ecx_mandatory || listing.is_exportable) {
-      // Route A: Exportable / ECX Mandatory
-      const buyerComm = total * 0.005;
-      const sellerComm = total * 0.005;
-      const ecxFee = total * 0.0002;
-      const payin = total + ecxFee;
-
-      await Agreement.create({
-        code: makeCode('AGR'), total, buyer_comm: buyerComm, seller_comm: sellerComm, ecx_payin: payin, deal_type: 'ECX'
-      });
-
-      res.send(`
-        <h2 style="color: blue;">🤝 DEAL SIGNED - ECX CLEARANCE REQUIRED</h2>
-        <p>This commodity is <b>Exportable / ECX Mandatory</b>.</p>
-        <h3>ECX Agreement Generated</h3>
-        <ul>
-          <li>Commodity: ${listing.commodity}</li>
-          <li>Total Value: ${total.toLocaleString()} ETB</li>
-          <li>Buyer Commission (0.5%): ${buyerComm.toLocaleString()} ETB</li>
-          <li>Seller Commission (0.5%): ${sellerComm.toLocaleString()} ETB</li>
-          <li style="color: darkblue;"><b>🏦 Go to ECX: Pay-in Required ${payin.toLocaleString()} ETB</b></li>
-        </ul>
-        <p>Demo Complete! Go to <b>/setup</b> to run again.</p>
-      `);
-    } else {
-      // Route B: Local Trade (No ECX)
-      await Agreement.create({
-        code: makeCode('AGR'), total, buyer_comm: 0, seller_comm: 0, ecx_payin: 0, deal_type: 'LOCAL'
-      });
-
-      res.send(`
-        <h2 style="color: green;">🤝 DEAL SIGNED - LOCAL TRADE</h2>
-        <p>This commodity is <b>Not Exportable / Local Trade</b>.</p>
-        <h3>Direct Agreement Generated</h3>
-        <ul>
-          <li>Commodity: ${listing.commodity}</li>
-          <li>Total Value: ${total.toLocaleString()} ETB</li>
-          <li style="color: green;"><b>✅ No ECX Fees. Proceed with direct payment to seller.</b></li>
-        </ul>
-        <p>Demo Complete! Go to <b>/setup</b> to run again.</p>
-      `);
-    }
-  } catch (error) {
-    res.status(500).send(`<h3>❌ Error Finalizing Deal</h3><p>${error.message}</p>`);
-  }
-});
+app.get('/', (req, res) => res.send('🤖 Agri Telegram Bot is running!'));
+app.listen(PORT, () => console.log(`Web server running on port ${PORT}`));
 
 // ==========================================
-// 4. START SERVER
+// 4. TELEGRAM BOT LOGIC
 // ==========================================
-const PORT = process.env.PORT || 3000;
-sequelize.authenticate()
-  .then(() => {
-    console.log('✅ Database connected.');
-    app.listen(PORT, () => console.log(`🚀 API running on port ${PORT}`));
-  })
-  .catch(err => {
-    console.error('❌ DB connection error:', err);
-    app.listen(PORT, () => console.log(`⚠️ Server started WITHOUT database.`));
+if (!process.env.TELEGRAM_TOKEN) {
+  console.log("⚠️ ERROR: TELEGRAM_TOKEN is missing in Render Environment Variables!");
+} else {
+  const bot = new TelegramBot(process.env.TELEGRAM_TOKEN, { polling: true });
+
+  bot.onText(/\/start/, (msg) => {
+    bot.sendMessage(msg.chat.id, `🌾 *Welcome to AgriMarket Adama* 🌾\n\n` +
+      `📌 *Commands:*\n` +
+      `☕ /post - Sell Exportable/ECX Commodity\n` +
+      `🧅 /postlocal - Sell Local Commodity\n` +
+      `🛒 /browse - View Active Listings\n` +
+      `⚖️ /offer [CODE] [PRICE] - Make an Offer`,
+      { parse_mode: 'Markdown' });
   });
+
+  // Post ECX Commodity (Coffee)
+  bot.onText(/\/post/, async (msg) => {
+    try {
+      const l = await Listing.create({
+        code: makeCode('LST'), commodity: 'Yirgacheffe Coffee', price: 12000, 
+        seller_chat_id: String(msg.chat.id), status: 'active', is_exportable: true, is_ecx_mandatory: true
+      });
+      bot.sendMessage(msg.chat.id, `☕ *Posted!* \nCode: *${l.code}*\n⚠️ *ECX Mandatory / Exportable*`, { parse_mode: 'Markdown' });
+    } catch (e) { bot.sendMessage(msg.chat.id, "❌ Database error."); }
+  });
+
+  // Post Local Commodity (Onions)
+  bot.onText(/\/postlocal/, async (msg) => {
+    try {
+      const l = await Listing.create({
+        code: makeCode('LST'), commodity: 'Red Onions', price: 4000, 
+        seller_chat_id: String(msg.chat.id), status: 'active', is_exportable: false, is_ecx_mandatory: false
+      });
+      bot.sendMessage(msg.chat.id, `🧅 *Posted!* \nCode: *${l.code}*\n✅ *Local Trade (Non-ECX)*`, { parse_mode: 'Markdown' });
+    } catch (e) { bot.sendMessage(msg.chat.id, "❌ Database error."); }
+  });
+
+  // Browse
+  bot.onText(/\/browse/, async (msg) => {
+    try {
+      const items = await Listing.findAll({ where: { status: 'active' } });
+      if (items.length === 0) return bot.sendMessage(msg.chat.id, "No active listings right now.");
+      
+      let text = "📋 *Available Commodities:*\n\n";
+      items.forEach(i => {
+        const tag = i.is_ecx_mandatory ? '⚠️ ECX' : '✅ Local';
+        text += `🔹 *${i.code}* - ${i.commodity}\n💰 ${i.price} ETB (${tag})\n\n`;
+      });
+      text += `To offer, type:\n\`/offer [CODE] [YOUR_PRICE]\``;
+      bot.sendMessage(msg.chat.id, text, { parse_mode: 'Markdown' });
+    } catch (e) { bot.sendMessage(msg.chat.id, "❌ Database error."); }
+  });
+
+  // Offer
+  bot.onText(/\/offer (\S+) (\S+)/, async (msg, match) => {
+    const code = match[1];
+    const price = parseFloat(match[2]);
+    if (isNaN(price)) return bot.sendMessage(msg.chat.id, "❌ Invalid price format.");
+
+    try {
+      const item = await Listing.findOne({ where: { code, status: 'active' } });
+      if (!item) return bot.sendMessage(msg.chat.id, "❌ Code not found or already sold.");
+      if (item.seller_chat_id === String(msg.chat.id)) return bot.sendMessage(msg.chat.id, "❌ You cannot buy your own item.");
+
+      const neg = await Negotiation.create({
+        code: makeCode('NEG'), listing_code: code, price, buyer_chat_id: String(msg.chat.id), status: 'open'
+      });
+      await item.update({ status: 'negotiating' });
+
+      bot.sendMessage(msg.chat.id, `⏳ Offer of ${price} ETB sent for ${code}.`);
+
+      bot.sendMessage(item.seller_chat_id, 
+        `🔔 *NEW OFFER*\nItem: ${item.commodity} (${code})\nBuyer Offers: *${price} ETB*`,
+        { parse_mode: 'Markdown', reply_markup: { inline_keyboard: [[
+          { text: '✅ DEAL', callback_data: `deal_${neg.id}` },
+          { text: '❌ NO DEAL', callback_data: `nodeal_${neg.id}` }
+        ]] } });
+    } catch (e) { bot.sendMessage(msg.chat.id, "❌ Database error."); }
+  });
+
+  // Callback Query (Deal or No Deal)
+  bot.on('callback_query', async (query) => {
+    const action = query.data.split('_')[0];
+    const negId = query.data.split('_')[1];
+    
+    try {
+      const neg = await Negotiation.findByPk(negId);
+      if (!neg || neg.status !== 'open') return bot.answerCallbackQuery(query.id, { text: "Already handled." });
+      
+      const item = await Listing.findOne({ where: { code: neg.listing_code } });
+      const qty = 100;
+      const total = neg.price * qty;
+
+      if (action === 'deal') {
+        await neg.update({ status: 'deal_agreed' });
+        
+        // 🔀 SMART ROUTING LOGIC
+        if (item.is_ecx_mandatory || item.is_exportable) {
+          const buyerComm = total * 0.005;
+          const sellerComm = total * 0.005;
+          const ecxFee = total * 0.0002;
+          const payin = total + ecxFee;
+          
+          await Agreement.create({ code: makeCode('AGR'), total, deal_type: 'ECX' });
+
+          const txt = `🤝 *DEAL SIGNED - ECX CLEARANCE REQUIRED*\n\n` +
+            `Item: ${item.commodity}\nPrice: ${neg.price} ETB x 100 Qt\n` +
+            `Total: *${total.toLocaleString()} ETB*\n\n` +
+            `Buyer Comm: ${buyerComm.toLocaleString()} ETB\nSeller Comm: ${sellerComm.toLocaleString()} ETB\n` +
+            `🏦 *Go to ECX: Pay-in Required ${payin.toLocaleString()} ETB*`;
+          
+          bot.sendMessage(neg.buyer_chat_id, txt, { parse_mode: 'Markdown' });
+          bot.sendMessage(query.message.chat.id, txt, { parse_mode: 'Markdown' });
+          bot.editMessageText(`✅ *DEAL AGREED (ECX)*`, { chat_id: query.message.chat.id, message_id: query.message.message_id });
+
+        } else {
+          await Agreement.create({ code: makeCode('AGR'), total, deal_type: 'LOCAL' });
+          
+          const txt = `🤝 *DEAL SIGNED - LOCAL TRADE*\n\n` +
+            `Item: ${item.commodity}\nPrice: ${neg.price} ETB x 100 Qt\n` +
+            `Total: *${total.toLocaleString()} ETB*\n\n` +
+            `✅ *No ECX Fees. Proceed with direct payment to seller.*`;
+            
+          bot.sendMessage(neg.buyer_chat_id, txt, { parse_mode: 'Markdown' });
+          bot.sendMessage(query.message.chat.id, txt, { parse_mode: 'Markdown' });
+          bot.editMessageText(`✅ *DEAL AGREED (LOCAL)*`, { chat_id: query.message.chat.id, message_id: query.message.message_id });
+        }
+
+      } else {
+        await neg.update({ status: 'rejected' });
+        await item.update({ status: 'active' }); // Put item back on market
+        bot.sendMessage(neg.buyer_chat_id, `❌ Seller rejected your offer of ${neg.price} ETB.`);
+        bot.editMessageText(`❌ *NO DEAL*`, { chat_id: query.message.chat.id, message_id: query.message.message_id });
+      }
+      bot.answerCallbackQuery(query.id);
+    } catch (e) { console.error(e); }
+  });
+
+  bot.on('polling_error', (error) => console.log('Polling error:', error.message));
+}
+
+// ==========================================
+// 5. START DATABASE
+// ==========================================
+sequelize.sync()
+  .then(() => console.log('✅ Database connected.'))
+  .catch((err) => console.log('❌ DB Error:', err.message));
