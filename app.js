@@ -1,5 +1,5 @@
 // ==========================================
-// app.js — Unified AgriBridge Bot (Seller/Buyer/Admin)
+// app.js — AgriBridge Marketplace (Seller / Buyer / Admin)
 // ==========================================
 const express = require('express');
 const { Sequelize, DataTypes, Op } = require('sequelize');
@@ -21,7 +21,6 @@ const sequelize = new Sequelize(process.env.DATABASE_URL, {
 const User = sequelize.define('User', {
   chat_id:  { type: DataTypes.STRING, unique: true, allowNull: false },
   role:     { type: DataTypes.STRING, allowNull: false }, // 'seller' | 'buyer' | 'admin'
-  name:     DataTypes.STRING,
   is_banned:{ type: DataTypes.BOOLEAN, defaultValue: false }
 });
 
@@ -49,100 +48,81 @@ const Offer = sequelize.define('Offer', {
 const Deal = sequelize.define('Deal', {
   code:          { type: DataTypes.STRING, unique: true },
   listing_code:  { type: DataTypes.STRING, allowNull: false },
-  offer_code:    DataTypes.STRING,
   buyer_chat_id: { type: DataTypes.STRING, allowNull: false },
   seller_chat_id:{ type: DataTypes.STRING, allowNull: false },
   commodity:     DataTypes.STRING,
-  price:         { type: DataTypes.FLOAT, allowNull: false },
-  quantity:      { type: DataTypes.FLOAT, allowNull: false },
   total:         { type: DataTypes.FLOAT, allowNull: false },
-  ecx_fee:       { type: DataTypes.FLOAT, defaultValue: 0 },
   status:        { type: DataTypes.STRING, defaultValue: 'agreed' }
 });
 
 // ==========================================
-// 2. HELPER FUNCTIONS & SERVICES
+// 2. HELPERS & KEYBOARDS
 // ==========================================
 const crypto = require('crypto');
 const makeCode = (prefix) => `${prefix}-${crypto.randomInt(1000, 10000)}`;
 const isAdmin = (chatId) => String(chatId) === String(process.env.ADMIN_CHAT_ID);
 
 const S = {
-  validate: {
-    price: (n) => Number.isFinite(Number(n)) && Number(n) > 0,
-    quantity: (n) => Number.isFinite(Number(n)) && Number(n) > 0,
-    commodity: (s) => String(s).trim().length >= 2 && String(s).trim().length <= 60
-  },
   keyboard: {
-    roles: () => ({ reply_markup: { inline_keyboard: [[{ text: "🌾 Seller", callback_data: "role_seller" }, { text: "🛒 Buyer", callback_data: "role_buyer" }]] } }),
-    seller: () => ({ reply_markup: { keyboard: [[{ text: "🌾 Post Listing" }, { text: "📋 My Listings" }], [{ text: "🤝 Offers" }, { text: "📊 My Deals" }], [{ text: "📞 Help" }]], resize_keyboard: true } }),
-    buyer: () => ({ reply_markup: { keyboard: [[{ text: "🛒 Browse Market" }], [{ text: "📊 My Deals" }], [{ text: "📞 Help" }]], resize_keyboard: true } }),
-    admin: () => ({ reply_markup: { keyboard: [[{ text: "👥 Users" }, { text: "🌾 Listings" }], [{ text: "🤝 Deals" }, { text: "🚫 Ban User" }], [{ text: "📊 Stats" }]], resize_keyboard: true } }),
-    offerActions: (offerId) => ({ reply_markup: { inline_keyboard: [[{ text: "✅ Accept", callback_data: `accept_${offerId}` }, { text: "❌ Reject", callback_data: `reject_${offerId}` }]] } }),
-    browseOffer: (listingCode) => ({ reply_markup: { inline_keyboard: [[{ text: "💬 Make Offer", callback_data: `offer_${listingCode}` }]] } })
+    roles: () => ({
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: "🌾 I am a Seller", callback_data: "role_seller" }],
+          [{ text: "🛒 I am a Buyer", callback_data: "role_buyer" }]
+        ]
+      }
+    }),
+    seller: () => ({
+      reply_markup: {
+        keyboard: [
+          [{ text: "🌾 Post Commodity" }, { text: "📋 My Listings" }],
+          [{ text: "🤝 View Offers" }, { text: "📊 My Deals" }],
+          [{ text: "📜 Terms & Conditions" }, { text: "📞 Need Help" }]
+        ],
+        resize_keyboard: true
+      }
+    }),
+    buyer: () => ({
+      reply_markup: {
+        keyboard: [
+          [{ text: "🛒 Browse Commodities" }],
+          [{ text: "📊 My Deals" }],
+          [{ text: "📜 Terms & Conditions" }, { text: "📞 Need Help" }]
+        ],
+        resize_keyboard: true
+      }
+    }),
+    admin: () => ({
+      reply_markup: {
+        keyboard: [
+          [{ text: "👥 Users" }, { text: "🌾 Listings" }],
+          [{ text: "🤝 All Deals" }, { text: "📊 Stats" }],
+          [{ text: "📞 Need Help" }]
+        ],
+        resize_keyboard: true
+      }
+    }),
+    offerActions: (offerId) => ({
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: "✅ Accept", callback_data: `accept_${offerId}` },
+           { text: "❌ Reject", callback_data: `reject_${offerId}` }]
+        ]
+      }
+    }),
+    browseOffer: (listingCode) => ({
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: "💬 Make Offer", callback_data: `offer_${listingCode}` }]
+        ]
+      }
+    })
   }
 };
 
-async function createOffer({ listing, buyer_chat_id, price, quantity }) {
-  if (String(listing.seller_chat_id) === String(buyer_chat_id)) return { ok: false, reason: 'You cannot offer on your own listing.' };
-  if (listing.status !== 'active') return { ok: false, reason: 'Listing is no longer active.' };
-  
-  const offer = await Offer.create({
-    code: makeCode('OFF'), listing_code: listing.code, buyer_chat_id: String(buyer_chat_id),
-    seller_chat_id: String(listing.seller_chat_id), price, quantity, status: 'open'
-  });
-  await listing.update({ status: 'pending' });
-  return { ok: true, offer, listing };
-}
-
-async function acceptOffer(offerId, sellerChatId) {
-  const t = await sequelize.transaction();
-  try {
-    const offer = await Offer.findByPk(offerId, { transaction: t, lock: true });
-    if (!offer || offer.status !== 'open') { await t.rollback(); return { ok: false, reason: 'Offer already handled.' }; }
-    if (String(offer.seller_chat_id) !== String(sellerChatId)) { await t.rollback(); return { ok: false, reason: 'Not your offer to accept.' }; }
-
-    const listing = await Listing.findOne({ where: { code: offer.listing_code }, transaction: t });
-    if (!listing) { await t.rollback(); return { ok: false, reason: 'Listing missing.' }; }
-
-    const total = offer.price * offer.quantity;
-    const ecx_fee = listing.is_ecx ? Math.round(total * 0.017 * 100) / 100 : 0;
-
-    await offer.update({ status: 'accepted' }, { transaction: t });
-    await listing.update({ status: 'sold' }, { transaction: t });
-
-    const deal = await Deal.create({
-      code: makeCode('DEAL'), listing_code: listing.code, offer_code: offer.code,
-      buyer_chat_id: offer.buyer_chat_id, seller_chat_id: offer.seller_chat_id,
-      commodity: listing.commodity, price: offer.price, quantity: offer.quantity,
-      total, ecx_fee, status: 'agreed'
-    }, { transaction: t });
-
-    await t.commit();
-    return { ok: true, deal, offer, listing };
-  } catch (e) {
-    await t.rollback();
-    return { ok: false, reason: 'Database error.' };
-  }
-}
-
-async function rejectOffer(offerId, sellerChatId) {
-  const offer = await Offer.findByPk(offerId);
-  if (!offer || offer.status !== 'open') return { ok: false };
-  if (String(offer.seller_chat_id) !== String(sellerChatId)) return { ok: false };
-  await offer.update({ status: 'rejected' });
-  await Listing.update({ status: 'active' }, { where: { code: offer.listing_code } });
-  return { ok: true, offer };
-}
-
 // ==========================================
-// 3. TELEGRAM BOT LOGIC
+// 3. BOT SETUP & COMMANDS
 // ==========================================
-if (!process.env.AGRI_TOKEN) {
-  console.error('❌ AGRI_TOKEN missing');
-  process.exit(1);
-}
-
 const bot = new TelegramBot(process.env.AGRI_TOKEN, { polling: false });
 app.post(`/bot${process.env.AGRI_TOKEN}`, (req, res) => { bot.processUpdate(req.body); res.sendStatus(200); });
 
@@ -150,111 +130,153 @@ const getUser = (chatId) => User.findOne({ where: { chat_id: String(chatId) } })
 const send = (chatId, text, extra = {}) => bot.sendMessage(chatId, text, { parse_mode: 'Markdown', ...extra }).catch(() => {});
 const safeAnswer = async (q, o = {}) => { try { await bot.answerCallbackQuery(q.id, o); } catch (_) {} };
 
-bot.setMyCommands([{ command: 'start', description: '🏠 Main menu' }, { command: 'help', description: '📞 Help' }]);
+bot.setMyCommands([
+  { command: 'start', description: '🏠 Main Menu' },
+  { command: 'help', description: '📞 Help' }
+]);
 
 bot.onText(/\/start/, async (msg) => {
   const chatId = String(msg.chat.id);
   if (isAdmin(chatId)) {
     await User.upsert({ chat_id: chatId, role: 'admin' });
-    return send(chatId, "👨‍💼 *Admin Console*\n\nPick an option:", S.keyboard.admin());
+    return send(chatId, "👨‍💼 *AgriBridge Admin Console*\n\nWelcome, Admin.", S.keyboard.admin());
   }
   const user = await getUser(chatId);
   if (user?.is_banned) return send(chatId, "🚫 Your account is banned.");
-  if (!user) return send(chatId, "🌾 *Welcome to AgriBridge!*\n\nChoose your role:", S.keyboard.roles());
-  if (user.role === 'seller') return send(chatId, `🌾 *Seller menu*`, S.keyboard.seller());
-  if (user.role === 'buyer') return send(chatId, `🛒 *Buyer menu*`, S.keyboard.buyer());
+  if (!user) return send(chatId, "🌾 *Welcome to AgriBridge!*\n\nEthiopia's commodity marketplace.\n\nPlease select your role:", S.keyboard.roles());
+  if (user.role === 'seller') return send(chatId, `🌾 *Seller Menu*\nWelcome back!`, S.keyboard.seller());
+  if (user.role === 'buyer') return send(chatId, `🛒 *Buyer Menu*\nWelcome back!`, S.keyboard.buyer());
 });
 
 bot.onText(/\/help/, (msg) => send(msg.chat.id,
-  "📞 *Help*\n\n*Seller:* `/post name | price | qty | unit | ecx`\n*Buyer:* `/offer CODE price qty`\n*Both:* `/deals`\n\n*Example:* `/post Yirgacheffe Coffee | 12000 | 100 | kg | yes`"
+  "📞 *AgriBridge Help*\n\n" +
+  "*Sellers:*\n`/post name | price | qty | unit | ecx`\n\n" +
+  "*Buyers:*\n`/offer LISTING_CODE price qty`\n\n" +
+  "*Example:*\n`/post Yirgacheffe Coffee | 12000 | 100 | kg | yes`"
 ));
 
+// ==========================================
+// 4. BUTTON HANDLERS (Callbacks & Menus)
+// ==========================================
 bot.on('callback_query', async (query) => {
   const chatId = String(query.message.chat.id);
   const data = query.data || '';
 
+  // Role Selection
   if (data.startsWith('role_')) {
     const role = data.split('_')[1];
-    if (!['seller', 'buyer'].includes(role)) return safeAnswer(query, { text: "Invalid role" });
     const [user, created] = await User.findOrCreate({ where: { chat_id: chatId }, defaults: { role } });
     if (!created) await user.update({ role });
-    try { await bot.editMessageText(`✅ Registered as *${role.toUpperCase()}*!`, { chat_id: chatId, message_id: query.message.message_id, parse_mode: 'Markdown' }); } catch (_) {}
+    
+    try { await bot.editMessageText(`✅ Registered as *${role.toUpperCase()}*`, { chat_id: chatId, message_id: query.message.message_id, parse_mode: 'Markdown' }); } catch (_) {}
+    
     const menu = role === 'seller' ? S.keyboard.seller() : S.keyboard.buyer();
-    await send(chatId, `Type /help for commands or use the menu below.`, menu);
+    await send(chatId, `Use the menu below to start trading.`, menu);
     return safeAnswer(query);
   }
 
+  // Make Offer Button
+  if (data.startsWith('offer_')) {
+    const listingCode = data.split('_')[1];
+    await send(chatId, `💬 To make an offer, type:\n\n\`/offer ${listingCode} PRICE QTY\`\n\nExample: \`/offer ${listingCode} 11000 100\``);
+    return safeAnswer(query);
+  }
+
+  // Accept/Reject Offers
   if (data.startsWith('accept_') || data.startsWith('reject_')) {
     const action = data.split('_')[0];
     const offerId = data.split('_')[1];
-    const r = action === 'accept' ? await acceptOffer(offerId, chatId) : await rejectOffer(offerId, chatId);
     
-    if (!r.ok) return safeAnswer(query, { text: `⚠️ ${r.reason || 'Error'}`, show_alert: true });
-    try { await bot.editMessageReplyMarkup({ inline_keyboard: [] }, { chat_id: chatId, message_id: query.message.message_id }); } catch (_) {}
+    const offer = await Offer.findByPk(offerId);
+    if (!offer || offer.status !== 'open') return safeAnswer(query, { text: "Offer already handled", show_alert: true });
 
     if (action === 'accept') {
-      const d = r.deal;
-      await send(chatId, `✅ *Deal agreed!*\n\n📄 *${d.code}*\n🌾 ${d.commodity}\n💰 ${d.price.toLocaleString()} ETB × ${d.quantity}\n💵 Total: *${d.total.toLocaleString()} ETB*` + (d.ecx_fee > 0 ? `\n🏦 ECX fee: ${d.ecx_fee.toLocaleString()} ETB` : ''));
-      await send(d.buyer_chat_id, `🎉 *Seller accepted your offer!*\n\n📄 *${d.code}*\n🌾 ${d.commodity}\n💰 ${d.price.toLocaleString()} ETB × ${d.quantity}\n💵 Total: *${d.total.toLocaleString()} ETB*` + (d.ecx_fee > 0 ? `\n🏦 ECX fee: ${d.ecx_fee.toLocaleString()} ETB` : ''));
-    } else {
-      await send(chatId, "❌ Offer rejected.");
-      await send(r.offer.buyer_chat_id, `❌ Your offer was rejected.`);
-    }
-    return safeAnswer(query);
-  }
+      await offer.update({ status: 'accepted' });
+      const listing = await Listing.findOne({ where: { code: offer.listing_code } });
+      await listing.update({ status: 'sold' });
 
-  if (data.startsWith('offer_')) {
-    const listingCode = data.split('_')[1];
-    await send(chatId, `💬 To make an offer, send:\n\n\`/offer ${listingCode} PRICE QTY\``);
+      const deal = await Deal.create({
+        code: makeCode('DEAL'), listing_code: listing.code,
+        buyer_chat_id: offer.buyer_chat_id, seller_chat_id: offer.seller_chat_id,
+        commodity: listing.commodity, total: offer.price * offer.quantity, status: 'agreed'
+      });
+
+      await send(chatId, `✅ *Deal Agreed!*\nCode: *${deal.code}*`);
+      await send(offer.buyer_chat_id, `🎉 *Seller accepted your offer!*\nDeal Code: *${deal.code}*`);
+    } else {
+      await offer.update({ status: 'rejected' });
+      const listing = await Listing.findOne({ where: { code: offer.listing_code } });
+      await listing.update({ status: 'active' });
+      await send(chatId, "❌ Offer rejected.");
+      await send(offer.buyer_chat_id, "❌ Your offer was rejected.");
+    }
+    
+    try { await bot.editMessageReplyMarkup({ inline_keyboard: [] }, { chat_id: chatId, message_id: query.message.message_id }); } catch (_) {}
     return safeAnswer(query);
   }
   return safeAnswer(query);
 });
 
+// ==========================================
+// 5. TEXT MENU HANDLERS
+// ==========================================
 bot.on('message', async (msg) => {
   const chatId = String(msg.chat.id);
   const text = msg.text;
   if (!text || text.startsWith('/')) return;
-  const user = await getUser(chatId);
-  if (user?.is_banned) return send(chatId, "🚫 Your account is banned.");
 
-  if (text === "🌾 Post Listing") return send(chatId, "📝 *Post a listing:*\n\n`/post name | price | qty | unit | ecx`\n\n*Example:*\n`/post Coffee | 12000 | 100 | kg | yes`");
+  // Shared Buttons
+  if (text === "📜 Terms & Conditions") return send(chatId, "📜 *TERMS:* 3% service charge. ECX rules apply.");
+  if (text === "📞 Need Help") return send(chatId, "📞 Contact Support: @AgriSupport");
+  
+  // Seller Buttons
+  if (text === "🌾 Post Commodity") return send(chatId, "📝 *To post, type:*\n\n`/post name | price | qty | unit | ecx`\n\nExample:\n`/post Coffee | 12000 | 100 | kg | yes`");
   if (text === "📋 My Listings") {
-    const items = await Listing.findAll({ where: { seller_chat_id: chatId }, order: [['createdAt', 'DESC']], limit: 10 });
-    if (!items.length) return send(chatId, "📭 No listings yet.");
+    const items = await Listing.findAll({ where: { seller_chat_id: chatId }, limit: 10 });
+    if (!items.length) return send(chatId, "📭 You have no listings.");
     let out = "📋 *Your Listings:*\n\n";
-    items.forEach(l => out += `📄 *${l.code}* — ${l.commodity}\n💰 ${l.price} ETB / ${l.unit}\nStatus: *${l.status}*\n\n`);
+    items.forEach(l => out += `🌾 *${l.code}* — ${l.commodity}\n💰 ${l.price} ETB / ${l.unit}\n\n`);
     return send(chatId, out);
   }
-  if (text === "🤝 Offers") {
+  if (text === "🤝 View Offers") {
     const offers = await Offer.findAll({ where: { seller_chat_id: chatId, status: 'open' }, limit: 10 });
-    if (!offers.length) return send(chatId, "📭 No open offers.");
+    if (!offers.length) return send(chatId, "📭 No open offers right now.");
     for (const o of offers) {
       const l = await Listing.findOne({ where: { code: o.listing_code } });
-      await send(chatId, `💬 *Offer ${o.code}*\nListing: ${l?.commodity}\nPrice: ${o.price} ETB × ${o.quantity}`, { reply_markup: S.keyboard.offerActions(o.id).reply_markup });
+      await send(chatId, `💬 *Offer ${o.code}*\nFor: ${l?.commodity}\nPrice: ${o.price} ETB x ${o.quantity}`, { reply_markup: S.keyboard.offerActions(o.id).reply_markup });
     }
     return;
   }
-  if (text === "📊 My Deals" || text === "📊 Deals") {
-    const deals = await Deal.findAll({ where: { [Op.or]: [{ buyer_chat_id: chatId }, { seller_chat_id: chatId }] }, limit: 10 });
-    if (!deals.length) return send(chatId, "📭 No deals yet.");
-    let out = "📊 *Your Deals:*\n\n";
-    deals.forEach(d => out += `📄 *${d.code}*\n${d.commodity} — ${d.total.toLocaleString()} ETB\n\n`);
-    return send(chatId, out);
-  }
-  if (text === "🛒 Browse Market") {
+
+  // Buyer Buttons
+  if (text === "🛒 Browse Commodities") {
     const items = await Listing.findAll({ where: { status: 'active' }, limit: 10 });
-    if (!items.length) return send(chatId, "📭 No active listings.");
+    if (!items.length) return send(chatId, "📭 No active commodities right now.");
     for (const l of items) await send(chatId, `🌾 *${l.code}* — ${l.commodity}\n💰 ${l.price} ETB / ${l.unit}\n📦 ${l.quantity}`, S.keyboard.browseOffer(l.code));
     return;
   }
-  if (text === "📞 Help") return send(chatId, "📞 Send /help");
-  
+
+  // Shared: My Deals
+  if (text === "📊 My Deals" || text === "📊 All Deals") {
+    const deals = await Deal.findAll({ where: { [Op.or]: [{ buyer_chat_id: chatId }, { seller_chat_id: chatId }] }, limit: 10 });
+    if (!deals.length) return send(chatId, "📭 No deals found.");
+    let out = "📊 *Deals:*\n\n";
+    deals.forEach(d => out += `📄 *${d.code}*\n${d.commodity} — ${d.total.toLocaleString()} ETB\n\n`);
+    return send(chatId, out);
+  }
+
+  // Admin Buttons
   if (isAdmin(chatId)) {
     if (text === "👥 Users") {
       const users = await User.findAll({ limit: 20 });
       let out = `👥 *Users (${users.length}):*\n\n`;
-      users.forEach(u => out += `\`${u.chat_id}\` — ${u.role}${u.is_banned ? ' 🚫' : ''}\n`);
+      users.forEach(u => out += `\`${u.chat_id}\` — ${u.role}\n`);
+      return send(chatId, out);
+    }
+    if (text === "🌾 Listings") {
+      const items = await Listing.findAll({ limit: 20 });
+      let out = `🌾 *All Listings:*\n\n`;
+      items.forEach(l => out += `*${l.code}* — ${l.commodity} (${l.status})\n`);
       return send(chatId, out);
     }
     if (text === "📊 Stats") {
@@ -264,53 +286,42 @@ bot.on('message', async (msg) => {
   }
 });
 
+// ==========================================
+// 6. SLASH COMMANDS (/post, /offer, /deals)
+// ==========================================
 bot.onText(/\/post (.+)/, async (msg, match) => {
   const chatId = String(msg.chat.id);
-  const user = await getUser(chatId);
-  if (!user || user.role !== 'seller') return send(chatId, "❌ Only sellers can post.");
-
   const parts = match[1].split('|').map(s => s.trim());
-  if (parts.length < 5) return send(chatId, "❌ Format: `/post name | price | qty | unit | ecx`");
-
-  const [name, priceStr, qtyStr, unit, ecxStr] = parts;
-  const price = Number(priceStr); const qty = Number(qtyStr);
-  const is_ecx = /^(yes|y|true|1)$/i.test(ecxStr);
-
-  if (!S.validate.commodity(name) || !S.validate.price(price) || !S.validate.quantity(qty)) return send(chatId, "❌ Invalid inputs.");
   
-  const listing = await Listing.create({ code: makeCode('LST'), commodity: name, price, quantity: qty, unit: unit.toLowerCase(), seller_chat_id: chatId, status: 'active', is_ecx });
-  return send(chatId, `✅ *Listing posted!*\n\n📄 *${listing.code}*\n🌾 ${listing.commodity}\n💰 ${listing.price} ETB / ${listing.unit}`);
+  if (parts.length < 5) return send(chatId, "❌ Format: `/post name | price | qty | unit | ecx`");
+  const [name, price, qty, unit, ecx] = parts;
+  
+  const listing = await Listing.create({
+    code: makeCode('LST'), commodity: name, price: Number(price), quantity: Number(qty),
+    unit: unit.toLowerCase(), seller_chat_id: chatId, status: 'active', is_ecx: ecx.toLowerCase() === 'yes'
+  });
+  return send(chatId, `✅ *Posted!*\nCode: *${listing.code}*`);
 });
 
 bot.onText(/\/offer\s+(\S+)\s+(\S+)\s+(\S+)/, async (msg, match) => {
   const chatId = String(msg.chat.id);
-  const user = await getUser(chatId);
-  if (!user || user.role !== 'buyer') return send(chatId, "❌ Only buyers can make offers.");
-
-  const [, code, priceStr, qtyStr] = match;
-  const price = Number(priceStr); const qty = Number(qtyStr);
-  if (!S.validate.price(price) || !S.validate.quantity(qty)) return send(chatId, "❌ Invalid price or quantity.");
-
+  const [, code, price, qty] = match;
+  
   const listing = await Listing.findOne({ where: { code: code.toUpperCase() } });
   if (!listing) return send(chatId, "❌ Listing not found.");
 
-  const r = await createOffer({ listing, buyer_chat_id: chatId, price, quantity: qty });
-  if (!r.ok) return send(chatId, `❌ ${r.reason}`);
+  const offer = await Offer.create({
+    code: makeCode('OFF'), listing_code: listing.code, buyer_chat_id: chatId,
+    seller_chat_id: listing.seller_chat_id, price: Number(price), quantity: Number(qty)
+  });
+  await listing.update({ status: 'pending' });
 
-  await send(chatId, `✅ Offer sent! Code: *${r.offer.code}*`);
-  await send(listing.seller_chat_id, `💬 *New offer on ${listing.commodity}*\nPrice: ${price} ETB × ${qty}`, { reply_markup: S.keyboard.offerActions(r.offer.id).reply_markup });
-});
-
-bot.onText(/\/deals/, async (msg) => {
-  const deals = await Deal.findAll({ where: { [Op.or]: [{ buyer_chat_id: String(msg.chat.id) }, { seller_chat_id: String(msg.chat.id) }] }, limit: 10 });
-  if (!deals.length) return send(msg.chat.id, "📭 No deals yet.");
-  let out = "📊 *Your Deals:*\n\n";
-  deals.forEach(d => out += `📄 *${d.code}*\n${d.commodity} — ${d.total.toLocaleString()} ETB\n\n`);
-  send(msg.chat.id, out);
+  await send(chatId, `✅ Offer sent! Code: *${offer.code}*`);
+  await send(listing.seller_chat_id, `💬 *New offer on ${listing.commodity}*\nPrice: ${price} ETB × ${qty}`, { reply_markup: S.keyboard.offerActions(offer.id).reply_markup });
 });
 
 // ==========================================
-// 4. WEBHOOK & BOOT
+// 7. WEBHOOK & START
 // ==========================================
 if (process.env.RENDER_EXTERNAL_URL) {
   const url = `${process.env.RENDER_EXTERNAL_URL}/bot${process.env.AGRI_TOKEN}`;
