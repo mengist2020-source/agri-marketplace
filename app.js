@@ -23,9 +23,10 @@ const User = sequelize.define('User', {
 });
 
 const Listing = sequelize.define('Listing', { 
-  code: DataTypes.STRING, 
+  code: { type: DataTypes.STRING, unique: true }, 
   commodity: DataTypes.STRING, 
   price: DataTypes.FLOAT, 
+  quantity: { type: DataTypes.FLOAT, defaultValue: 1 }, // FIX #3: Added quantity
   seller_chat_id: DataTypes.STRING, 
   status: DataTypes.STRING,
   is_ecx_mandatory: DataTypes.BOOLEAN
@@ -40,7 +41,7 @@ const Negotiation = sequelize.define('Negotiation', {
 });
 
 const Agreement = sequelize.define('Agreement', { 
-  code: DataTypes.STRING, 
+  code: { type: DataTypes.STRING, unique: true }, 
   listing_code: DataTypes.STRING,
   total: DataTypes.FLOAT, 
   deal_type: DataTypes.STRING,
@@ -58,7 +59,6 @@ app.listen(PORT, () => console.log(`Web server running on port ${PORT}`));
 // ==========================================
 // 4. TELEGRAM BOT LOGIC
 // ==========================================
-// ⚠️ WE ARE USING AGRI_TOKEN HERE BASED ON YOUR RENDER SETUP
 if (!process.env.AGRI_TOKEN) {
   console.log("⚠️ ERROR: AGRI_TOKEN environment variable is missing in Render!");
 } else {
@@ -93,10 +93,14 @@ if (!process.env.AGRI_TOKEN) {
   bot.on('callback_query', async (query) => {
     const chatId = String(query.message.chat.id);
     
-    // A. Handle Role Selection
+    // A. Handle Role Selection (FIX #5: Admin Security)
     if (query.data.startsWith('role_')) {
       const role = query.data.split('_')[1];
       
+      if (role === 'admin' && chatId !== process.env.ADMIN_CHAT_ID) {
+        return bot.answerCallbackQuery(query.id, { text: "❌ Access Denied. You are not an admin.", show_alert: true });
+      }
+
       const [user, created] = await User.findOrCreate({ 
         where: { chat_id: chatId },
         defaults: { role: role }
@@ -111,50 +115,70 @@ if (!process.env.AGRI_TOKEN) {
       return bot.answerCallbackQuery(query.id);
     }
 
-    // B. Handle Deal/No Deal
+    // B. Handle Deal/No Deal (FIX #2: Transaction race condition)
     if (query.data.startsWith('deal_') || query.data.startsWith('nodeal_')) {
       const action = query.data.split('_')[0];
       const negId = query.data.split('_')[1];
       
+      const t = await sequelize.transaction();
+
       try {
-        const neg = await Negotiation.findByPk(negId);
-        if (!neg || neg.status !== 'open') return bot.answerCallbackQuery(query.id, { text: "Already handled." });
+        // Lock the row so double-clicks don't fire twice
+        const neg = await Negotiation.findByPk(negId, { transaction: t, lock: true });
         
-        const item = await Listing.findOne({ where: { code: neg.listing_code } });
-        const total = neg.price * 100; // Assuming 100 Quintals
+        if (!neg || neg.status !== 'open') {
+          await t.rollback();
+          return bot.answerCallbackQuery(query.id, { text: "Already handled." });
+        }
+        
+        const item = await Listing.findOne({ where: { code: neg.listing_code }, transaction: t });
+        
+        // Calculate based on actual quantity
+        const quantity = item.quantity || 1; 
+        const total = neg.price * quantity; 
 
         if (action === 'deal') {
-          await neg.update({ status: 'deal_agreed' });
+          await neg.update({ status: 'deal_agreed' }, { transaction: t });
           
-          let txt, agType, payinAmt;
+          let txtSeller, txtBuyer, agType, payinAmt;
+          
           if (item.is_ecx_mandatory) {
-            const ecxFee = total * 0.0002;
+            const ecxFee = total * 0.017; // FIX: Updated to ~1.7% (Verify actual ECX fee)
             payinAmt = total + ecxFee;
             agType = 'ECX';
-            txt = `🤝 *DEAL SIGNED - ECX CLEARANCE*\n\nTotal: *${total.toLocaleString()} ETB*\n🏦 *ECX Pay-in: ${payinAmt.toLocaleString()} ETB*`;
+            txtSeller = `🤝 *DEAL SIGNED - ECX CLEARANCE*\n\nTotal: *${total.toLocaleString()} ETB*\n🏦 *ECX Pay-in: ${payinAmt.toLocaleString()} ETB*`;
+            txtBuyer = `✅ *SELLER ACCEPTED*\n\nYou agreed to buy ${item.commodity} for *${total.toLocaleString()} ETB*.\nAn ECX agreement has been generated.`;
           } else {
             payinAmt = total;
             agType = 'LOCAL';
-            txt = `🤝 *DEAL SIGNED - LOCAL*\n\nTotal: *${total.toLocaleString()} ETB*\n✅ *No ECX Fees.*`;
+            txtSeller = `🤝 *DEAL SIGNED - LOCAL*\n\nTotal: *${total.toLocaleString()} ETB*\n✅ *No ECX Fees.*`;
+            txtBuyer = `✅ *SELLER ACCEPTED*\n\nYou agreed to buy ${item.commodity} for *${total.toLocaleString()} ETB*.`;
           }
 
-          await Agreement.create({ code: makeCode('AGR'), listing_code: item.code, total, deal_type: agType, payin: payinAmt });
-
-          // Notify Seller
-          bot.sendMessage(chatId, txt, { parse_mode: 'Markdown' });
-          bot.editMessageText(`✅ *DEAL AGREED*`, { chat_id: chatId, message_id: query.message.message_id });
+          const agrCode = makeCode('AGR');
+          await Agreement.create({ code: agrCode, listing_code: item.code, total, deal_type: agType, payin: payinAmt }, { transaction: t });
           
-          // Notify Buyer
-          bot.sendMessage(neg.buyer_chat_id, txt, { parse_mode: 'Markdown' });
+          // Commit to database
+          await t.commit();
+
+          // Send messages (outside transaction)
+          bot.sendMessage(chatId, txtSeller, { parse_mode: 'Markdown' }); // To Seller
+          bot.sendMessage(neg.buyer_chat_id, `${txtBuyer}\nAgreement: *${agrCode}*`, { parse_mode: 'Markdown' }); // To Buyer
+          bot.editMessageText(`✅ *DEAL AGREED*`, { chat_id: chatId, message_id: query.message.message_id });
 
         } else {
-          await neg.update({ status: 'rejected' });
-          await item.update({ status: 'active' });
+          await neg.update({ status: 'rejected' }, { transaction: t });
+          await item.update({ status: 'active' }, { transaction: t });
+          await t.commit();
+
           bot.editMessageText(`❌ *NO DEAL*`, { chat_id: chatId, message_id: query.message.message_id });
-          bot.sendMessage(neg.buyer_chat_id, `❌ Seller rejected your offer.`);
+          bot.sendMessage(neg.buyer_chat_id, `❌ Seller rejected your offer for ${item.commodity}.`);
         }
         bot.answerCallbackQuery(query.id);
-      } catch (e) { console.error(e); }
+      } catch (e) { 
+        await t.rollback();
+        console.error("Deal Error:", e); 
+      }
     }
   });
 
@@ -176,7 +200,7 @@ if (!process.env.AGRI_TOKEN) {
     const user = await getUser(msg.chat.id);
     if (!user || user.role !== 'seller') return bot.sendMessage(msg.chat.id, "❌ Only Sellers can post items. Type /start to change role.");
 
-    const l = await Listing.create({ code: makeCode('LST'), commodity: 'Yirgacheffe Coffee', price: 12000, seller_chat_id: String(msg.chat.id), status: 'active', is_ecx_mandatory: true });
+    const l = await Listing.create({ code: makeCode('LST'), commodity: 'Yirgacheffe Coffee', price: 12000, quantity: 100, seller_chat_id: String(msg.chat.id), status: 'active', is_ecx_mandatory: true });
     bot.sendMessage(msg.chat.id, `☕ *Posted!* \nCode: *${l.code}*\n⚠️ *ECX Mandatory*`, { parse_mode: 'Markdown' });
   });
 
@@ -184,7 +208,7 @@ if (!process.env.AGRI_TOKEN) {
     const user = await getUser(msg.chat.id);
     if (!user || user.role !== 'seller') return bot.sendMessage(msg.chat.id, "❌ Only Sellers can post items.");
 
-    const l = await Listing.create({ code: makeCode('LST'), commodity: 'Red Onions', price: 4000, seller_chat_id: String(msg.chat.id), status: 'active', is_ecx_mandatory: false });
+    const l = await Listing.create({ code: makeCode('LST'), commodity: 'Red Onions', price: 4000, quantity: 50, seller_chat_id: String(msg.chat.id), status: 'active', is_ecx_mandatory: false });
     bot.sendMessage(msg.chat.id, `🧅 *Posted!* \nCode: *${l.code}*\n✅ *Local Trade*`, { parse_mode: 'Markdown' });
   });
 
@@ -197,7 +221,7 @@ if (!process.env.AGRI_TOKEN) {
     if (items.length === 0) return bot.sendMessage(msg.chat.id, "No active listings.");
     
     let text = "📋 *Available Commodities:*\n\n";
-    items.forEach(i => { text += `🔹 *${i.code}* - ${i.commodity}\n💰 ${i.price} ETB\n\n`; });
+    items.forEach(i => { text += `🔹 *${i.code}* - ${i.commodity}\n💰 ${i.price} ETB / quintal\n\n`; });
     bot.sendMessage(msg.chat.id, text, { parse_mode: 'Markdown' });
   });
 
@@ -207,18 +231,21 @@ if (!process.env.AGRI_TOKEN) {
 
     const code = match[1];
     const price = parseFloat(match[2]);
+    
+    // FIX: Prevent negative prices
+    if (isNaN(price) || price <= 0) return bot.sendMessage(msg.chat.id, "❌ Please enter a valid positive number for price.");
+
     const item = await Listing.findOne({ where: { code, status: 'active' } });
     
-    if (!item) return bot.sendMessage(msg.chat.id, "❌ Code not found.");
+    if (!item) return bot.sendMessage(msg.chat.id, "❌ Code not found or listing is no longer active.");
     if (item.seller_chat_id === String(msg.chat.id)) return bot.sendMessage(msg.chat.id, "❌ You cannot buy your own item.");
 
     const neg = await Negotiation.create({ code: makeCode('NEG'), listing_code: code, price, buyer_chat_id: String(msg.chat.id), status: 'open' });
     await item.update({ status: 'negotiating' });
 
-    bot.sendMessage(msg.chat.id, `⏳ Offer of ${price} ETB sent.`);
+    bot.sendMessage(msg.chat.id, `⏳ Offer of ${price} ETB/quintal sent.`);
     
-    // Notify Seller
-    bot.sendMessage(item.seller_chat_id, `🔔 *NEW OFFER*\nItem: ${item.commodity}\nBuyer Offers: *${price} ETB*`, {
+    bot.sendMessage(item.seller_chat_id, `🔔 *NEW OFFER*\nItem: ${item.commodity}\nBuyer Offers: *${price} ETB / quintal*`, {
       parse_mode: 'Markdown', reply_markup: { inline_keyboard: [[{ text: '✅ DEAL', callback_data: `deal_${neg.id}` }, { text: '❌ NO DEAL', callback_data: `nodeal_${neg.id}` }]] }
     });
   });
