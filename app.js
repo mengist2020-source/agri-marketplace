@@ -26,7 +26,7 @@ const Listing = sequelize.define('Listing', {
   code: { type: DataTypes.STRING, unique: true }, 
   commodity: DataTypes.STRING, 
   price: DataTypes.FLOAT, 
-  quantity: { type: DataTypes.FLOAT, defaultValue: 1 }, // FIX #3: Added quantity
+  quantity: { type: DataTypes.FLOAT, defaultValue: 1 }, 
   seller_chat_id: DataTypes.STRING, 
   status: DataTypes.STRING,
   is_ecx_mandatory: DataTypes.BOOLEAN
@@ -51,54 +51,100 @@ const Agreement = sequelize.define('Agreement', {
 const makeCode = (prefix) => prefix + '-' + Math.floor(1000 + Math.random() * 9000);
 
 // ==========================================
-// 3. START EXPRESS (Keeps Render Awake)
-// ==========================================
-app.get('/', (req, res) => res.send('🤖 @Agri_Marketplace_Bot is running!'));
-app.listen(PORT, () => console.log(`Web server running on port ${PORT}`));
-
-// ==========================================
-// 4. TELEGRAM BOT LOGIC
+// 3. TELEGRAM BOT LOGIC (WEBHOOK MODE)
 // ==========================================
 if (!process.env.AGRI_TOKEN) {
   console.log("⚠️ ERROR: AGRI_TOKEN environment variable is missing in Render!");
 } else {
-  const bot = new TelegramBot(process.env.AGRI_TOKEN, { polling: true });
+  const bot = new TelegramBot(process.env.AGRI_TOKEN, { polling: false });
+
+  app.use(express.json());
+  app.post(`/bot${process.env.AGRI_TOKEN}`, (req, res) => {
+    bot.processUpdate(req.body);
+    res.sendStatus(200);
+  });
 
   // Helper to get user role
   async function getUser(chatId) {
     return await User.findOne({ where: { chat_id: String(chatId) } });
   }
 
-  // 1. /start Command - Role Selection
+  // ==========================================
+  // 📌 SET BOT COMMANDS MENU (CRES Style)
+  // ==========================================
+  bot.setMyCommands([
+    { command: 'start', description: '🏠 Main menu' },
+    { command: 'register', description: '➕ Register new vehicle' },
+    { command: 'vehicles', description: '🚗 My vehicles' },
+    { command: 'earnings', description: '💰 Earnings report' },
+    { command: 'payout', description: '💳 Request payout' },
+    { command: 'gps', description: '📍 GPS status' },
+    { command: 'maintenance', description: '🔧 Maintenance log' }
+  ]);
+
+  // ==========================================
+  // 1. /start Command (With Custom Keyboard)
+  // ==========================================
   bot.onText(/\/start/, async (msg) => {
     const chatId = msg.chat.id;
-    const existingUser = await getUser(chatId);
-
-    if (existingUser) {
-      return bot.sendMessage(chatId, `Welcome back! You are logged in as: *${existingUser.role.toUpperCase()}*.\n\nType /help to see your commands.`, { parse_mode: 'Markdown' });
-    }
-
-    bot.sendMessage(chatId, "👋 Welcome to AgriBridge!\n\nPlease select your role to continue:", {
+    
+    // Custom Keyboard (Buttons at the bottom)
+    const options = {
       reply_markup: {
-        inline_keyboard: [
-          [{ text: "🛒 I am a Buyer", callback_data: "role_buyer" }],
-          [{ text: "🌾 I am a Seller", callback_data: "role_seller" }],
-          [{ text: "🛡️ I am an Admin", callback_data: "role_admin" }]
-        ]
+        keyboard: [
+          [{ text: "📝 Register as Driver" }, { text: "📤 Upload Documents" }],
+          [{ text: "📄 Download Summary" }, { text: "📜 My Agreement" }],
+          [{ text: "📜 Terms & Conditions" }, { text: "🚗 Book a Car" }],
+          [{ text: "📞 Need Help" }]
+        ],
+        resize_keyboard: true
       }
-    });
+    };
+
+    bot.sendMessage(chatId, "🚗 Welcome to AgriBridge Portal!\n\nSelect an option below:", options);
   });
 
-  // 2. Handle Button Clicks (Roles & Deals)
+  // ==========================================
+  // 2. HANDLE KEYBOARD BUTTON CLICKS
+  // ==========================================
+  bot.on('message', async (msg) => {
+    const chatId = msg.chat.id;
+    const text = msg.text;
+
+    if (text === "📜 Terms & Conditions") {
+      const terms = "📜 *TERMS:* 3% service charge. 6% F / 8% M commission. GPS tracking.";
+      return bot.sendMessage(chatId, terms, { parse_mode: 'Markdown' });
+    }
+
+    if (text === "📄 Download Summary") {
+      return bot.sendMessage(chatId, "📄 Generating your summary...");
+    }
+    
+    if (text === "📞 Need Help") {
+      return bot.sendMessage(chatId, "📞 Contact Support: @AgriSupport");
+    }
+
+    if (text === "📝 Register as Driver") {
+      return bot.sendMessage(chatId, "Please enter your details to register.");
+    }
+
+    if (text === "📜 My Agreement") {
+      return bot.sendMessage(chatId, "📜 Fetching your latest trade agreements from the database...");
+    }
+  });
+
+  // ==========================================
+  // 3. HANDLE INLINE BUTTONS (Roles & Deals)
+  // ==========================================
   bot.on('callback_query', async (query) => {
     const chatId = String(query.message.chat.id);
     
-    // A. Handle Role Selection (FIX #5: Admin Security)
+    // A. Handle Role Selection
     if (query.data.startsWith('role_')) {
       const role = query.data.split('_')[1];
       
       if (role === 'admin' && chatId !== process.env.ADMIN_CHAT_ID) {
-        return bot.answerCallbackQuery(query.id, { text: "❌ Access Denied. You are not an admin.", show_alert: true });
+        return bot.answerCallbackQuery(query.id, { text: "❌ Access Denied.", show_alert: true });
       }
 
       const [user, created] = await User.findOrCreate({ 
@@ -111,11 +157,10 @@ if (!process.env.AGRI_TOKEN) {
       bot.editMessageText(`✅ You are now registered as a *${role.toUpperCase()}*!`, {
         chat_id: chatId, message_id: query.message.message_id, parse_mode: 'Markdown'
       });
-      bot.sendMessage(chatId, "Type /help to see what you can do.");
       return bot.answerCallbackQuery(query.id);
     }
 
-    // B. Handle Deal/No Deal (FIX #2: Transaction race condition)
+    // B. Handle Deal/No Deal
     if (query.data.startsWith('deal_') || query.data.startsWith('nodeal_')) {
       const action = query.data.split('_')[0];
       const negId = query.data.split('_')[1];
@@ -123,7 +168,6 @@ if (!process.env.AGRI_TOKEN) {
       const t = await sequelize.transaction();
 
       try {
-        // Lock the row so double-clicks don't fire twice
         const neg = await Negotiation.findByPk(negId, { transaction: t, lock: true });
         
         if (!neg || neg.status !== 'open') {
@@ -132,8 +176,6 @@ if (!process.env.AGRI_TOKEN) {
         }
         
         const item = await Listing.findOne({ where: { code: neg.listing_code }, transaction: t });
-        
-        // Calculate based on actual quantity
         const quantity = item.quantity || 1; 
         const total = neg.price * quantity; 
 
@@ -143,7 +185,7 @@ if (!process.env.AGRI_TOKEN) {
           let txtSeller, txtBuyer, agType, payinAmt;
           
           if (item.is_ecx_mandatory) {
-            const ecxFee = total * 0.017; // FIX: Updated to ~1.7% (Verify actual ECX fee)
+            const ecxFee = total * 0.017; 
             payinAmt = total + ecxFee;
             agType = 'ECX';
             txtSeller = `🤝 *DEAL SIGNED - ECX CLEARANCE*\n\nTotal: *${total.toLocaleString()} ETB*\n🏦 *ECX Pay-in: ${payinAmt.toLocaleString()} ETB*`;
@@ -158,12 +200,10 @@ if (!process.env.AGRI_TOKEN) {
           const agrCode = makeCode('AGR');
           await Agreement.create({ code: agrCode, listing_code: item.code, total, deal_type: agType, payin: payinAmt }, { transaction: t });
           
-          // Commit to database
           await t.commit();
 
-          // Send messages (outside transaction)
-          bot.sendMessage(chatId, txtSeller, { parse_mode: 'Markdown' }); // To Seller
-          bot.sendMessage(neg.buyer_chat_id, `${txtBuyer}\nAgreement: *${agrCode}*`, { parse_mode: 'Markdown' }); // To Buyer
+          bot.sendMessage(chatId, txtSeller, { parse_mode: 'Markdown' }); 
+          bot.sendMessage(neg.buyer_chat_id, `${txtBuyer}\nAgreement: *${agrCode}*`, { parse_mode: 'Markdown' }); 
           bot.editMessageText(`✅ *DEAL AGREED*`, { chat_id: chatId, message_id: query.message.message_id });
 
         } else {
@@ -182,104 +222,54 @@ if (!process.env.AGRI_TOKEN) {
     }
   });
 
-  // 3. /help Command
-  bot.onText(/\/help/, async (msg) => {
-    const user = await getUser(msg.chat.id);
-    if (!user) return bot.sendMessage(msg.chat.id, "Please type /start to register first.");
-
-    let text = `🛡️ *Your Role:* ${user.role.toUpperCase()}\n\n`;
-    if (user.role === 'seller') text += `🌾 /post - Post ECX Commodity\n🧅 /postlocal - Post Local Commodity`;
-    if (user.role === 'buyer') text += `🛒 /browse - View Market\n⚖️ /offer [CODE] [PRICE] - Make Offer`;
-    if (user.role === 'admin') text += `📊 /admin - View System Stats\n📜 /agreements - View All Deals`;
-
-    bot.sendMessage(msg.chat.id, text, { parse_mode: 'Markdown' });
+  // ==========================================
+  // 4. HANDLE DOCUMENT UPLOADS (For the "Upload Documents" button)
+  // ==========================================
+  bot.on('document', (msg) => {
+    const chatId = msg.chat.id;
+    const fileName = msg.document.file_name;
+    
+    bot.sendMessage(chatId, `✅ Document received: *${fileName}*. It is now pending admin approval.`, { parse_mode: 'Markdown' });
   });
 
-  // --- SELLER COMMANDS ---
+  // ==========================================
+  // 5. MARKETPLACE COMMANDS (From original code)
+  // ==========================================
   bot.onText(/\/post/, async (msg) => {
-    const user = await getUser(msg.chat.id);
-    if (!user || user.role !== 'seller') return bot.sendMessage(msg.chat.id, "❌ Only Sellers can post items. Type /start to change role.");
-
-    const l = await Listing.create({ code: makeCode('LST'), commodity: 'Yirgacheffe Coffee', price: 12000, quantity: 100, seller_chat_id: String(msg.chat.id), status: 'active', is_ecx_mandatory: true });
-    bot.sendMessage(msg.chat.id, `☕ *Posted!* \nCode: *${l.code}*\n⚠️ *ECX Mandatory*`, { parse_mode: 'Markdown' });
-  });
-
-  bot.onText(/\/postlocal/, async (msg) => {
     const user = await getUser(msg.chat.id);
     if (!user || user.role !== 'seller') return bot.sendMessage(msg.chat.id, "❌ Only Sellers can post items.");
 
-    const l = await Listing.create({ code: makeCode('LST'), commodity: 'Red Onions', price: 4000, quantity: 50, seller_chat_id: String(msg.chat.id), status: 'active', is_ecx_mandatory: false });
-    bot.sendMessage(msg.chat.id, `🧅 *Posted!* \nCode: *${l.code}*\n✅ *Local Trade*`, { parse_mode: 'Markdown' });
+    const l = await Listing.create({ code: makeCode('LST'), commodity: 'Yirgacheffe Coffee', price: 12000, quantity: 100, seller_chat_id: String(msg.chat.id), status: 'active', is_ecx_mandatory: true });
+    bot.sendMessage(msg.chat.id, `☕ *Posted!* \nCode: *${l.code}*`, { parse_mode: 'Markdown' });
   });
 
-  // --- BUYER COMMANDS ---
   bot.onText(/\/browse/, async (msg) => {
     const user = await getUser(msg.chat.id);
     if (!user || user.role !== 'buyer') return bot.sendMessage(msg.chat.id, "❌ Only Buyers can browse.");
 
     const items = await Listing.findAll({ where: { status: 'active' } });
-    if (items.length === 0) return bot.sendMessage(msg.chat.id, "No active listings.");
-    
     let text = "📋 *Available Commodities:*\n\n";
-    items.forEach(i => { text += `🔹 *${i.code}* - ${i.commodity}\n💰 ${i.price} ETB / quintal\n\n`; });
+    items.forEach(i => { text += `🔹 *${i.code}* - ${i.commodity}\n💰 ${i.price} ETB\n\n`; });
     bot.sendMessage(msg.chat.id, text, { parse_mode: 'Markdown' });
   });
 
-  bot.onText(/\/offer (\S+) (\S+)/, async (msg, match) => {
-    const user = await getUser(msg.chat.id);
-    if (!user || user.role !== 'buyer') return bot.sendMessage(msg.chat.id, "❌ Only Buyers can make offers.");
-
-    const code = match[1];
-    const price = parseFloat(match[2]);
-    
-    // FIX: Prevent negative prices
-    if (isNaN(price) || price <= 0) return bot.sendMessage(msg.chat.id, "❌ Please enter a valid positive number for price.");
-
-    const item = await Listing.findOne({ where: { code, status: 'active' } });
-    
-    if (!item) return bot.sendMessage(msg.chat.id, "❌ Code not found or listing is no longer active.");
-    if (item.seller_chat_id === String(msg.chat.id)) return bot.sendMessage(msg.chat.id, "❌ You cannot buy your own item.");
-
-    const neg = await Negotiation.create({ code: makeCode('NEG'), listing_code: code, price, buyer_chat_id: String(msg.chat.id), status: 'open' });
-    await item.update({ status: 'negotiating' });
-
-    bot.sendMessage(msg.chat.id, `⏳ Offer of ${price} ETB/quintal sent.`);
-    
-    bot.sendMessage(item.seller_chat_id, `🔔 *NEW OFFER*\nItem: ${item.commodity}\nBuyer Offers: *${price} ETB / quintal*`, {
-      parse_mode: 'Markdown', reply_markup: { inline_keyboard: [[{ text: '✅ DEAL', callback_data: `deal_${neg.id}` }, { text: '❌ NO DEAL', callback_data: `nodeal_${neg.id}` }]] }
-    });
-  });
-
-  // --- ADMIN COMMANDS ---
-  bot.onText(/\/admin/, async (msg) => {
-    const user = await getUser(msg.chat.id);
-    if (!user || user.role !== 'admin') return bot.sendMessage(msg.chat.id, "❌ Access Denied. Admins only.");
-
-    const totalUsers = await User.count();
-    const totalDeals = await Agreement.count();
-    bot.sendMessage(msg.chat.id, `🛡️ *Admin Dashboard*\n\n👥 Total Users: ${totalUsers}\n🤝 Total Deals Signed: ${totalDeals}`, { parse_mode: 'Markdown' });
-  });
-
-  bot.onText(/\/agreements/, async (msg) => {
-    const user = await getUser(msg.chat.id);
-    if (!user || user.role !== 'admin') return bot.sendMessage(msg.chat.id, "❌ Access Denied. Admins only.");
-
-    const agrs = await Agreement.findAll({ limit: 10, order: [['createdAt', 'DESC']] });
-    if (agrs.length === 0) return bot.sendMessage(msg.chat.id, "No agreements yet.");
-
-    let text = "📜 *Recent Agreements:*\n\n";
-    agrs.forEach(a => {
-      text += `🔹 ${a.code} | ${a.deal_type}\n💰 Total: ${a.total.toLocaleString()} ETB\n${a.deal_type === 'ECX' ? `🏦 Pay-in: ${a.payin.toLocaleString()} ETB` : '✅ Local (Direct)'}\n\n`;
-    });
-    bot.sendMessage(msg.chat.id, text, { parse_mode: 'Markdown' });
-  });
-
-  bot.on('polling_error', (error) => console.log('Polling error:', error.message));
+  // Set Webhook
+  if (process.env.RENDER_EXTERNAL_URL) {
+    const webhookUrl = `${process.env.RENDER_EXTERNAL_URL}/bot${process.env.AGRI_TOKEN}`;
+    bot.setWebHook(webhookUrl)
+      .then(() => console.log(`✅ Webhook successfully set to: ${webhookUrl}`))
+      .catch((err) => console.log("❌ Webhook Error:", err.message));
+  }
 }
 
 // ==========================================
-// 5. START DATABASE
+// 6. START EXPRESS & DATABASE
 // ==========================================
-sequelize.sync()
-  .then(() => console.log('✅ Database connected.'))
+app.get('/', (req, res) => res.send('🤖 Bot is running!'));
+
+sequelize.sync({ alter: true })
+  .then(() => {
+    console.log('✅ Database connected and synced.');
+    app.listen(PORT, () => console.log(`Web server running on port ${PORT}`));
+  })
   .catch((err) => console.log('❌ DB Error:', err.message));
