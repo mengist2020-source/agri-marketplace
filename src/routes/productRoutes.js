@@ -1,9 +1,12 @@
 import express from 'express';
 const router = express.Router();
 
-router.get('/', (req, res) => {
-  res.json({ message: "Products API is working!" });
+router.post('/register', (req, res) => {
+  res.json({ message: "Registration endpoint working" });
 });
 
-// This line is required!
-export default router; 
+router.post('/login', (req, res) => {
+  res.json({ message: "Login endpoint working" });
+});
+
+export default router;
