@@ -1,20 +1,55 @@
-// prisma/schema.prisma
-
-generator client {
+ generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql" // Change this to "mysql" or "sqlite" if you are using a different DB
+  provider = "postgresql" // Change to mysql if you are using MySQL
   url      = env("DATABASE_URL")
 }
 
-model Product {
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("BUYER") // ADMIN, SUPPLIER, BUYER
+  createdAt DateTime @default(now())
+}
+
+model Item {
+  id         Int      @id @default(autoincrement())
+  supplierId Int
+  itemType   String
+  price      Float
+  grade      String
+  localArea  String
+  createdAt  DateTime @default(now())
+}
+
+model BuyerRequest {
+  id         Int      @id @default(autoincrement())
+  buyerId    Int
+  itemType   String
+  quantity   Float
+  quality    String
+  place      String
+  ecxStatus  String   // VIA_ECX, NOT_IN_ECX, DIRECT
+  createdAt  DateTime @default(now())
+}
+
+model Deal {
   id          Int      @id @default(autoincrement())
-  name        String
-  description String?
-  price       Float
-  stock       Int      @default(0)
+  itemId      Int
+  buyerId     Int
+  agreedPrice Float
+  status      String   @default("PENDING") // PENDING, AGREED, COMPLETED
   createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+}
+
+model Transaction {
+  id               Int      @id @default(autoincrement())
+  dealId           Int      @unique
+  guaranteeAmount  Float
+  status           String   @default("HELD") // HELD, RELEASED
+  createdAt        DateTime @default(now())
 }
