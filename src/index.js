@@ -1,59 +1,130 @@
 import express from 'express';
 import cors from 'cors';
+import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
 
 const app = express();
+const prisma = new PrismaClient();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
 
 // --- BASE ROUTES ---
-app.get('/', (req, res) => {
-  res.send('Agri-Marketplace API is running!');
+app.get('/', (req, res) => res.send('Agri-Marketplace API is running!'));
+app.get('/health', (req, res) => res.send('OK'));
+
+// --- AUTH ROUTES (Real Database Logic) ---
+
+// 1. Register (Buyer, Supplier, or Admin)
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const { email, password, name, role } = req.body;
+    
+    // Check if user exists
+    const existingUser = await prisma.user.findUnique({ where: { email } });
+    if (existingUser) return res.status(400).json({ error: "Email already in use" });
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    
+    const user = await prisma.user.create({
+      data: { email, password: hashedPassword, name, role }
+    });
+    
+    res.status(201).json({ message: "User created successfully", userId: user.id });
+  } catch (error) {
+    res.status(500).json({ error: "Registration failed" });
+  }
 });
 
-app.get('/health', (req, res) => {
-  res.send('OK');
-});
+// 2. Login
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const user = await prisma.user.findUnique({ where: { email } });
+    
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
 
-// --- AUTH ROUTES ---
-app.post('/api/auth/register', (req, res) => {
-  res.json({ message: "Registration endpoint working" });
-});
-
-app.post('/api/auth/login', (req, res) => {
-  res.json({ message: "Login endpoint working" });
+    const token = jwt.sign(
+      { userId: user.id, role: user.role }, 
+      process.env.JWT_SECRET || 'super_secret_key', 
+      { expiresIn: '1d' }
+    );
+    
+    res.json({ token, role: user.role });
+  } catch (error) {
+    res.status(500).json({ error: "Login failed" });
+  }
 });
 
 // --- ITEM ROUTES (Supplier) ---
-app.get('/api/items', (req, res) => {
-  res.json({ message: "Browse all supplier items" });
+
+// 3. Post an Item (Saves to DB)
+app.post('/api/items', async (req, res) => {
+  try {
+    const { itemType, price, grade, localArea, supplierId } = req.body;
+    
+    const newItem = await prisma.item.create({
+      data: {
+        supplierId: parseInt(supplierId),
+        itemType,
+        price: parseFloat(price),
+        grade,
+        localArea
+      }
+    });
+    
+    res.status(201).json({ message: "Item posted!", item: newItem });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to post item" });
+  }
 });
 
-app.post('/api/items', (req, res) => {
-  res.json({ message: "Post a new item (Supplier)" });
+// 4. Browse Items
+app.get('/api/items', async (req, res) => {
+  try {
+    const items = await prisma.item.findMany();
+    res.json(items);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch items" });
+  }
 });
 
 // --- BUYER ROUTES ---
-app.get('/api/buyer-requests', (req, res) => {
-  res.json({ message: "Browse all buyer requests" });
+
+// 5. Create Buyer Request (Saves to DB)
+app.post('/api/buyer-requests', async (req, res) => {
+  try {
+    const { itemType, quantity, quality, place, ecxStatus, buyerId } = req.body;
+    
+    const newRequest = await prisma.buyerRequest.create({
+      data: {
+        buyerId: parseInt(buyerId),
+        itemType,
+        quantity: parseFloat(quantity),
+        quality,
+        place,
+        ecxStatus
+      }
+    });
+    
+    res.status(201).json({ message: "Buyer request created!", request: newRequest });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to create request" });
+  }
 });
 
-app.post('/api/buyer-requests', (req, res) => {
-  res.json({ message: "Create a buyer request" });
-});
-
-// --- DEAL & TRANSACTION ROUTES ---
-app.post('/api/deals/offer', (req, res) => {
-  res.json({ message: "Buyer makes an offer" });
-});
-
-app.post('/api/deals/agree', (req, res) => {
-  res.json({ message: "Supplier accepts offer and creates 10% guarantee" });
-});
-
-app.post('/api/deals/complete', (req, res) => {
-  res.json({ message: "Transaction complete" });
+// 6. Browse Buyer Requests
+app.get('/api/buyer-requests', async (req, res) => {
+  try {
+    const requests = await prisma.buyerRequest.findMany();
+    res.json(requests);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch requests" });
+  }
 });
 
 // --- START SERVER ---
