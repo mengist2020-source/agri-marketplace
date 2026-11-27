@@ -22,19 +22,27 @@ app.post('/api/auth/register', async (req, res) => {
   try {
     const { email, password, name, role } = req.body;
     
-    // Check if user exists
+    // Check if user already exists
     const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) return res.status(400).json({ error: "Email already in use" });
 
+    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
     
+    // Save to database
     const user = await prisma.user.create({
-      data: { email, password: hashedPassword, name, role }
+      data: { 
+        email, 
+        password: hashedPassword, 
+        name, 
+        role: role || "BUYER" // Default to BUYER if not provided
+      }
     });
     
     res.status(201).json({ message: "User created successfully", userId: user.id });
   } catch (error) {
-    res.status(500).json({ error: "Registration failed" });
+    console.error(error);
+    res.status(500).json({ error: "Registration failed. Check server logs." });
   }
 });
 
@@ -54,7 +62,7 @@ app.post('/api/auth/login', async (req, res) => {
       { expiresIn: '1d' }
     );
     
-    res.json({ token, role: user.role });
+    res.json({ message: "Login successful", token, role: user.role });
   } catch (error) {
     res.status(500).json({ error: "Login failed" });
   }
@@ -77,8 +85,9 @@ app.post('/api/items', async (req, res) => {
       }
     });
     
-    res.status(201).json({ message: "Item posted!", item: newItem });
+    res.status(201).json({ message: "Item posted successfully!", item: newItem });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ error: "Failed to post item" });
   }
 });
