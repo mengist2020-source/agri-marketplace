@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "start": "node src/index.js"
+    "start": "npx prisma generate && node src/index.js"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
