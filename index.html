@@ -1,1 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agri-Marketplace</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 300px; }
+        h2 { text-align: center; color: #333; }
+        input, select { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; background-color: #28a745; color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        button:hover { background-color: #218838; }
+        .toggle-link { text-align: center; display: block; margin-top: 15px; color: #007bff; cursor: pointer; text-decoration: underline; }
+        #message { text-align: center; margin-top: 15px; font-weight: bold; color: red; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
 
+<div class="container">
+    <h2 id="form-title">Login</h2>
+    
+    <form id="auth-form">
+        <div id="name-group" class="hidden">
+            <input type="text" id="name" placeholder="Full Name">
+            <select id="role">
+                <option value="BUYER">I am a Buyer</option>
+                <option value="SUPPLIER">I am a Supplier</option>
+            </select>
+        </div>
+        
+        <input type="email" id="email" placeholder="Email" required>
+        <input type="password" id="password" placeholder="Password" required>
+        
+        <button type="submit" id="submit-btn">Login</button>
+    </form>
+
+    <a class="toggle-link" id="toggle-auth">Need an account? Register here.</a>
+    <div id="message"></div>
+</div>
+
+<script>
+    const API_URL = "https://agri-marketplace-s6or.onrender.com/api/auth";
+    let isLogin = true;
+
+    const form = document.getElementById('auth-form');
+    const nameGroup = document.getElementById('name-group');
+    const formTitle = document.getElementById('form-title');
+    const submitBtn = document.getElementById('submit-btn');
+    const toggleLink = document.getElementById('toggle-auth');
+    const messageDiv = document.getElementById('message');
+
+    // Switch between Login and Register
+    toggleLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        isLogin = !isLogin;
+        messageDiv.innerText = "";
+
+        if (isLogin) {
+            formTitle.innerText = "Login";
+            submitBtn.innerText = "Login";
+            nameGroup.classList.add('hidden');
+            toggleLink.innerText = "Need an account? Register here.";
+        } else {
+            formTitle.innerText = "Register";
+            submitBtn.innerText = "Register";
+            nameGroup.classList.remove('hidden');
+            toggleLink.innerText = "Already have an account? Login here.";
+        }
+    });
+
+    // Handle Form Submission
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        messageDiv.style.color = "blue";
+        messageDiv.innerText = "Connecting to server... (May take 50s)";
+
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const name = document.getElementById('name').value;
+        const role = document.getElementById('role').value;
+
+        const endpoint = isLogin ? '/login' : '/register';
+        const bodyData = isLogin ? { email, password } : { email, password, name, role };
+
+        try {
+            const response = await fetch(API_URL + endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bodyData)
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                messageDiv.style.color = "green";
+                if (isLogin) {
+                    messageDiv.innerText = "Login successful! Token saved.";
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('role', data.role);
+                } else {
+                    messageDiv.innerText = "Registration successful! Please login.";
+                    toggleLink.click(); 
+                }
+            } else {
+                messageDiv.style.color = "red";
+                messageDiv.innerText = data.error || "Something went wrong";
+            }
+        } catch (error) {
+            messageDiv.style.color = "red";
+            messageDiv.innerText = "Server error. Is Render awake?";
+        }
+    });
+</script>
+
+</body>
+</html>
