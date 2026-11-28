@@ -3,47 +3,118 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - Agri-Marketplace</title>
+    <title>Dashboard - AgriBridge</title>
     <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; }
-        .container { max-width: 500px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
-        h1 { text-align: center; color: #333; }
-        .card { background: #f9f9f9; padding: 15px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 5px; }
-        input, select { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
-        button { width: 100%; padding: 10px; background-color: #007bff; color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; }
-        button:hover { background-color: #0056b3; }
-        .logout-btn { background-color: #dc3545; margin-top: 20px; }
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            margin: 0; 
+            min-height: 100vh;
+            background: linear-gradient(135deg, rgba(20, 60, 30, 0.85), rgba(10, 30, 15, 0.9)), 
+                        url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            box-sizing: border-box;
+        }
+
+        .container { 
+            background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(10px);
+            max-width: 500px; 
+            width: 100%;
+            margin: 20px auto; 
+            padding: 30px; 
+            border-radius: 15px; 
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); 
+        }
+
+        .header { text-align: center; margin-bottom: 20px; }
+        .logo-img { width: 100px; margin-bottom: 10px; }
+        
+        h1 { text-align: center; color: #1b5e20; margin: 10px 0; font-size: 24px; }
+        h2 { color: #2e7d32; font-size: 18px; border-bottom: 2px solid #e0e0e0; padding-bottom: 5px; margin-top: 25px; }
+
+        .card { 
+            background: #f9f9f9; 
+            padding: 15px; 
+            margin-bottom: 15px; 
+            border-left: 4px solid #2e7d32; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            font-size: 14px;
+        }
+
+        input, select { 
+            width: 100%; 
+            padding: 12px; 
+            margin: 8px 0; 
+            border: 1px solid #ccc; 
+            border-radius: 8px; 
+            box-sizing: border-box; 
+            font-family: 'Poppins', sans-serif;
+            background: #f9f9f9;
+        }
+        
+        input:focus { outline: none; border-color: #2e7d32; background: #fff; }
+
+        button { 
+            width: 100%; 
+            padding: 12px; 
+            background-color: #2e7d32; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 16px; 
+            font-weight: 600;
+            cursor: pointer; 
+            margin-top: 10px; 
+            transition: 0.3s;
+        }
+        
+        button:hover { background-color: #1b5e20; transform: translateY(-2px); }
+        
+        .logout-btn { background-color: #dc3545; margin-top: 30px; }
         .logout-btn:hover { background-color: #c82333; }
-        #message { text-align: center; margin-top: 15px; font-weight: bold; color: green; }
+        
+        #message { text-align: center; margin-top: 15px; font-weight: 500; color: #2e7d32; font-size: 14px; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1 id="welcome-title">Loading...</h1>
+    <div class="header">
+        <img src="logo.png" alt="AgriBridge Logo" class="logo-img">
+        <h1 id="welcome-title">Loading...</h1>
+    </div>
     
     <!-- SUPPLIER SECTION -->
     <div id="supplier-section" style="display: none;">
         <h2>Post a New Item</h2>
         <form id="post-item-form">
             <input type="text" id="itemType" placeholder="Item Type (e.g. Teff, Maize)" required>
-            <input type="number" id="price" placeholder="Price per Quintal" required>
+            <input type="number" id="price" placeholder="Price per Quintal (ETB)" required>
             <input type="text" id="grade" placeholder="Grade (e.g. Grade A)" required>
             <input type="text" id="localArea" placeholder="Local Area (e.g. Adama)" required>
-            <button type="submit">Post Item</button>
+            <button type="submit">Submit for Admin Approval</button>
         </form>
     </div>
 
     <!-- BUYER SECTION -->
     <div id="buyer-section" style="display: none;">
-        <h2>Available Items</h2>
+        <h2>Available Approved Items</h2>
         <div id="items-list">Loading items...</div>
         
         <h2 style="margin-top:30px;">Make an Offer</h2>
         <form id="offer-form">
             <input type="number" id="offerItemId" placeholder="Item ID (from list above)" required>
-            <input type="number" id="offeredPrice" placeholder="Your Offered Price" required>
-            <button type="submit">Send Offer (10% Guarantee)</button>
+            <input type="number" id="offeredPrice" placeholder="Your Offered Price (ETB)" required>
+            <button type="submit">Send Offer (Requires 10% Guarantee)</button>
         </form>
     </div>
 
@@ -56,35 +127,32 @@
     const token = localStorage.getItem('token');
     const role = localStorage.getItem('role');
 
-    // 1. Check if user is logged in
     if (!token) {
-        window.location.href = 'index.html'; // Send back to login if no token
+        window.location.href = 'index.html';
     }
 
-    // 2. Setup the page based on role
     document.getElementById('welcome-title').innerText = `Welcome, ${role}`;
 
     if (role === 'SUPPLIER') {
         document.getElementById('supplier-section').style.display = 'block';
     } else if (role === 'BUYER') {
         document.getElementById('buyer-section').style.display = 'block';
-        loadItems(); // Fetch items from database
+        loadItems();
     }
 
-    // 3. Logout function
     function logout() {
         localStorage.removeItem('token');
         localStorage.removeItem('role');
         window.location.href = 'index.html';
     }
 
-    // 4. Supplier: Handle posting an item
+    // Supplier Post Item
     const postItemForm = document.getElementById('post-item-form');
     if (postItemForm) {
         postItemForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const msg = document.getElementById('message');
-            msg.style.color = 'blue';
+            msg.style.color = '#1976d2';
             msg.innerText = "Posting item...";
 
             const bodyData = {
@@ -106,8 +174,8 @@
                 const data = await res.json();
                 
                 if (res.ok) {
-                    msg.style.color = 'green';
-                    msg.innerText = "Item posted successfully!";
+                    msg.style.color = '#2e7d32';
+                    msg.innerText = "Item posted! Waiting for Admin approval.";
                     postItemForm.reset();
                 } else {
                     msg.style.color = 'red';
@@ -120,7 +188,7 @@
         });
     }
 
-    // 5. Buyer: Load items
+    // Buyer Load Items
     async function loadItems() {
         const list = document.getElementById('items-list');
         try {
@@ -130,13 +198,13 @@
             const items = await res.json();
             
             if (items.length === 0) {
-                list.innerHTML = "<p>No items available yet.</p>";
+                list.innerHTML = "<p style='font-size:14px; color:#666;'>No approved items available right now.</p>";
                 return;
             }
 
             list.innerHTML = items.map(item => `
                 <div class="card">
-                    <strong>ID: ${item.id}</strong> | ${item.itemType}<br>
+                    <strong>ID: ${item.id}</strong> | <span style="color:#1b5e20; font-weight:600;">${item.itemType}</span><br>
                     Price: ${item.price} ETB | Grade: ${item.grade}<br>
                     Location: ${item.localArea}
                 </div>
@@ -146,13 +214,13 @@
         }
     }
 
-    // 6. Buyer: Make an offer
+    // Buyer Make Offer
     const offerForm = document.getElementById('offer-form');
     if (offerForm) {
         offerForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const msg = document.getElementById('message');
-            msg.style.color = 'blue';
+            msg.style.color = '#1976d2';
             msg.innerText = "Sending offer...";
 
             const bodyData = {
@@ -172,7 +240,7 @@
                 const data = await res.json();
                 
                 if (res.ok) {
-                    msg.style.color = 'green';
+                    msg.style.color = '#2e7d32';
                     msg.innerText = "Offer sent successfully!";
                     offerForm.reset();
                 } else {
