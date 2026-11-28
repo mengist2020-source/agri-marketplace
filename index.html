@@ -41,6 +41,12 @@
 </div>
 
 <script>
+    // 1. Smart Redirect: If already logged in, go straight to dashboard
+    const existingToken = localStorage.getItem('token');
+    if (existingToken) {
+        window.location.href = 'dashboard.html';
+    }
+
     const API_URL = "https://agri-marketplace-s6or.onrender.com/api/auth";
     let isLogin = true;
 
@@ -96,12 +102,20 @@
             if (response.ok) {
                 messageDiv.style.color = "green";
                 if (isLogin) {
-                    messageDiv.innerText = "Login successful! Token saved.";
+                    messageDiv.innerText = "Login successful! Redirecting...";
+                    
+                    // Save Token and Role to browser memory
                     localStorage.setItem('token', data.token);
                     localStorage.setItem('role', data.role);
+                    
+                    // REDIRECT to the dashboard page after 1 second
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 1000);
+
                 } else {
                     messageDiv.innerText = "Registration successful! Please login.";
-                    toggleLink.click(); 
+                    toggleLink.click(); // Switch to login view
                 }
             } else {
                 messageDiv.style.color = "red";
