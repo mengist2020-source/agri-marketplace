@@ -89,11 +89,10 @@
 
 <div class="container">
     <div class="header">
-        <img src="logo.png" alt="AgriBridge Logo" class="logo-img">
+        <img src="logo.jpg" alt="AgriBridge Logo" class="logo-img">
         <h1 id="welcome-title">Loading...</h1>
     </div>
     
-    <!-- SUPPLIER SECTION -->
     <div id="supplier-section" style="display: none;">
         <h2>Post a New Item</h2>
         <form id="post-item-form">
@@ -105,7 +104,6 @@
         </form>
     </div>
 
-    <!-- BUYER SECTION -->
     <div id="buyer-section" style="display: none;">
         <h2>Available Approved Items</h2>
         <div id="items-list">Loading items...</div>
@@ -146,7 +144,6 @@
         window.location.href = 'index.html';
     }
 
-    // Supplier Post Item
     const postItemForm = document.getElementById('post-item-form');
     if (postItemForm) {
         postItemForm.addEventListener('submit', async (e) => {
@@ -188,7 +185,6 @@
         });
     }
 
-    // Buyer Load Items
     async function loadItems() {
         const list = document.getElementById('items-list');
         try {
@@ -214,7 +210,6 @@
         }
     }
 
-    // Buyer Make Offer
     const offerForm = document.getElementById('offer-form');
     if (offerForm) {
         offerForm.addEventListener('submit', async (e) => {
@@ -254,6 +249,5 @@
         });
     }
 </script>
-
 </body>
 </html>
