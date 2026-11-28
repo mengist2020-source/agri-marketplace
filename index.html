@@ -3,22 +3,110 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Agri-Marketplace</title>
+    <title>AgriBridge Ethiopia</title>
     <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f4f9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .container { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 300px; }
-        h2 { text-align: center; color: #333; }
-        input, select { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
-        button { width: 100%; padding: 10px; background-color: #28a745; color: white; border: none; border-radius: 4px; font-size: 16px; cursor: pointer; margin-top: 10px; }
-        button:hover { background-color: #218838; }
-        .toggle-link { text-align: center; display: block; margin-top: 15px; color: #007bff; cursor: pointer; text-decoration: underline; }
-        #message { text-align: center; margin-top: 15px; font-weight: bold; color: red; }
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            margin: 0; 
+            height: 100vh;
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            background: linear-gradient(135deg, rgba(20, 60, 30, 0.8), rgba(10, 30, 15, 0.9)), 
+                        url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .container { 
+            background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(10px);
+            padding: 40px 30px; 
+            border-radius: 15px; 
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); 
+            width: 320px; 
+            text-align: center;
+        }
+
+        .logo-img {
+            width: 120px;
+            margin-bottom: 10px;
+        }
+
+        h2 { 
+            color: #1b5e20; 
+            margin-bottom: 25px;
+            font-weight: 600;
+        }
+
+        input, select { 
+            width: 100%; 
+            padding: 12px; 
+            margin: 8px 0; 
+            border: 1px solid #ccc; 
+            border-radius: 8px; 
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+            background: #f9f9f9;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #2e7d32; 
+            background: #fff;
+        }
+
+        button { 
+            width: 100%; 
+            padding: 12px; 
+            background-color: #2e7d32; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 16px; 
+            font-weight: 600;
+            cursor: pointer; 
+            margin-top: 15px; 
+            transition: 0.3s;
+        }
+
+        button:hover { 
+            background-color: #1b5e20; 
+            transform: translateY(-2px);
+        }
+
+        .toggle-link { 
+            text-align: center; 
+            display: block; 
+            margin-top: 20px; 
+            color: #666; 
+            cursor: pointer; 
+            font-size: 14px;
+            text-decoration: none;
+        }
+
+        .toggle-link:hover {
+            color: #2e7d32;
+            text-decoration: underline;
+        }
+
+        #message { 
+            text-align: center; 
+            margin-top: 15px; 
+            font-weight: 500; 
+            font-size: 14px;
+            color: red; 
+        }
+
         .hidden { display: none; }
     </style>
 </head>
 <body>
 
 <div class="container">
+    <img src="logo.jpg" alt="AgriBridge Logo" class="logo-img">
     <h2 id="form-title">Login</h2>
     
     <form id="auth-form">
@@ -30,7 +118,7 @@
             </select>
         </div>
         
-        <input type="email" id="email" placeholder="Email" required>
+        <input type="email" id="email" placeholder="Email Address" required>
         <input type="password" id="password" placeholder="Password" required>
         
         <button type="submit" id="submit-btn">Login</button>
@@ -41,10 +129,11 @@
 </div>
 
 <script>
-    // 1. Smart Redirect: If already logged in, go straight to dashboard
     const existingToken = localStorage.getItem('token');
     if (existingToken) {
-        window.location.href = 'dashboard.html';
+        const role = localStorage.getItem('role');
+        if (role === 'ADMIN') window.location.href = 'admin.html';
+        else window.location.href = 'dashboard.html';
     }
 
     const API_URL = "https://agri-marketplace-s6or.onrender.com/api/auth";
@@ -57,7 +146,6 @@
     const toggleLink = document.getElementById('toggle-auth');
     const messageDiv = document.getElementById('message');
 
-    // Switch between Login and Register
     toggleLink.addEventListener('click', (e) => {
         e.preventDefault();
         isLogin = !isLogin;
@@ -76,11 +164,10 @@
         }
     });
 
-    // Handle Form Submission
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        messageDiv.style.color = "blue";
-        messageDiv.innerText = "Connecting to server... (May take 50s)";
+        messageDiv.style.color = "#1976d2";
+        messageDiv.innerText = "Connecting to server...";
 
         const email = document.getElementById('email').value;
         const password = document.getElementById('password').value;
@@ -100,22 +187,23 @@
             const data = await response.json();
 
             if (response.ok) {
-                messageDiv.style.color = "green";
+                messageDiv.style.color = "#2e7d32"; 
                 if (isLogin) {
                     messageDiv.innerText = "Login successful! Redirecting...";
-                    
-                    // Save Token and Role to browser memory
                     localStorage.setItem('token', data.token);
                     localStorage.setItem('role', data.role);
                     
-                    // REDIRECT to the dashboard page after 1 second
                     setTimeout(() => {
-                        window.location.href = 'dashboard.html';
+                        if (data.role === 'ADMIN') {
+                            window.location.href = 'admin.html';
+                        } else {
+                            window.location.href = 'dashboard.html';
+                        }
                     }, 1000);
 
                 } else {
                     messageDiv.innerText = "Registration successful! Please login.";
-                    toggleLink.click(); // Switch to login view
+                    toggleLink.click(); 
                 }
             } else {
                 messageDiv.style.color = "red";
@@ -127,6 +215,5 @@
         }
     });
 </script>
-
 </body>
 </html>
