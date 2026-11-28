@@ -1,21 +1,28 @@
- generator client {
+generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql" // Change to mysql if you are using MySQL
+  provider = "postgresql" // Keep this as postgresql if using Render/Neon/Supabase
   url      = env("DATABASE_URL")
 }
 
+// 1. USER MODEL (Admin, Supplier, Buyer)
 model User {
   id        Int      @id @default(autoincrement())
   email     String   @unique
   password  String
   name      String
-  role      String   @default("BUYER") // ADMIN, SUPPLIER, BUYER
+  role      String   @default("BUYER") 
   createdAt DateTime @default(now())
+
+  // Relations
+  items     Item[]         // If the user is a Supplier
+  requests  BuyerRequest[] // If the user is a Buyer
+  deals     Deal[]         // If the user is a Buyer making offers
 }
 
+// 2. ITEM MODEL (Posted by Suppliers)
 model Item {
   id         Int      @id @default(autoincrement())
   supplierId Int
@@ -23,9 +30,15 @@ model Item {
   price      Float
   grade      String
   localArea  String
+  isApproved Boolean  @default(false) // NEW: Admin must approve before buyers see it
   createdAt  DateTime @default(now())
+
+  // Relations
+  supplier   User     @relation(fields: [supplierId], references: [id])
+  deals      Deal[]   
 }
 
+// 3. BUYER REQUEST MODEL (Posted by Buyers)
 model BuyerRequest {
   id         Int      @id @default(autoincrement())
   buyerId    Int
@@ -35,8 +48,12 @@ model BuyerRequest {
   place      String
   ecxStatus  String   // VIA_ECX, NOT_IN_ECX, DIRECT
   createdAt  DateTime @default(now())
+
+  // Relations
+  buyer      User     @relation(fields: [buyerId], references: [id])
 }
 
+// 4. DEAL MODEL (Connects a Buyer to a Supplier's Item)
 model Deal {
   id          Int      @id @default(autoincrement())
   itemId      Int
@@ -44,12 +61,21 @@ model Deal {
   agreedPrice Float
   status      String   @default("PENDING") // PENDING, AGREED, COMPLETED
   createdAt   DateTime @default(now())
+
+  // Relations
+  item        Item         @relation(fields: [itemId], references: [id])
+  buyer       User         @relation(fields: [buyerId], references: [id])
+  transaction Transaction?
 }
 
+// 5. TRANSACTION MODEL (Holds the 10% Guarantee)
 model Transaction {
   id               Int      @id @default(autoincrement())
   dealId           Int      @unique
   guaranteeAmount  Float
   status           String   @default("HELD") // HELD, RELEASED
   createdAt        DateTime @default(now())
+
+  // Relations
+  deal             Deal     @relation(fields: [dealId], references: [id])
 }
