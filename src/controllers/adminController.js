@@ -1,25 +1,20 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
-// Admin: Get Pending Items
-exports.getPendingItems = async (req, res) => {
+const getPendingItems = async (req, res) => {
     try {
         const items = await prisma.item.findMany({
             where: { isApproved: false },
-            include: {
-                supplier: {
-                    select: { name: true, registrationId: true } // Includes S-ADM-100001
-                }
-            }
+            include: { supplier: { select: { name: true, registrationId: true } } }
         });
         res.json(items);
     } catch (error) {
+        console.error(error);
         res.status(500).json({ error: "Failed to load pending items" });
     }
 };
 
-// Admin: Approve Item
-exports.approveItem = async (req, res) => {
+const approveItem = async (req, res) => {
     try {
         const { id } = req.params;
         await prisma.item.update({
@@ -28,6 +23,9 @@ exports.approveItem = async (req, res) => {
         });
         res.json({ message: "Item approved" });
     } catch (error) {
+        console.error(error);
         res.status(500).json({ error: "Failed to approve item" });
     }
 };
+
+module.exports = { getPendingItems, approveItem };
