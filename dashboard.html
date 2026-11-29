@@ -15,7 +15,7 @@
         h2 { color: #2e7d32; font-size: 18px; border-bottom: 2px solid #e0e0e0; padding-bottom: 5px; margin-top: 25px; }
         .card { background: #f9f9f9; padding: 15px; margin-bottom: 15px; border-left: 4px solid #2e7d32; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); font-size: 14px; }
         input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-family: 'Poppins', sans-serif; background: #f9f9f9; }
-        input:focus { outline: none; border-color: #2e7d32; background: #fff; }
+        input:focus, select:focus { outline: none; border-color: #2e7d32; background: #fff; }
         button { width: 100%; padding: 12px; background-color: #2e7d32; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 10px; transition: 0.3s; }
         button:hover { background-color: #1b5e20; transform: translateY(-2px); }
         .logout-btn { background-color: #dc3545; margin-top: 30px; }
@@ -29,7 +29,7 @@
     <div class="header">
         <img src="logo.jpg" alt="AgriBridge Logo" class="logo-img">
         <h1 id="welcome-title">Loading...</h1>
-        <div class="user-id" id="user-id-display">ID: Loading...</div>
+        <div class="user-id" id="user-id-display" style="display: none;">ID: Loading...</div>
     </div>
     
     <!-- SUPPLIER SECTION -->
@@ -39,7 +39,23 @@
             <input type="text" id="itemType" placeholder="Item Type (e.g. Teff, Maize)" required>
             <input type="number" id="price" placeholder="Price per Quintal (ETB)" required>
             <input type="text" id="grade" placeholder="Grade (e.g. Grade A)" required>
-            <input type="text" id="localArea" placeholder="Local Area (e.g. Adama)" required>
+            
+            <!-- Changed to a Dropdown to match your location codes -->
+            <select id="localArea" required>
+                <option value="" disabled selected>Select Origin Location</option>
+                <option value="ADM">Adama</option>
+                <option value="KOB">Kombolcha</option>
+                <option value="WOY">Wolayta</option>
+                <option value="BAH">Bahir Dar</option>
+                <option value="LEK">Lekemt</option>
+                <option value="AAB">Addis Ababa</option>
+                <option value="SHA">Shashemene</option>
+                <option value="HAW">Hawassa</option>
+                <option value="GON">Gonder</option>
+                <option value="JAW">Jawi - Metelel</option>
+                <option value="HUM">Himera</option>
+            </select>
+            
             <button type="submit">Submit for Admin Approval</button>
         </form>
     </div>
@@ -64,26 +80,33 @@
 <script>
     const API_BASE = "https://agri-marketplace-s6or.onrender.com/api";
     const token = localStorage.getItem('token');
-    const role = localStorage.getItem('role');
-    const registrationId = localStorage.getItem('registrationId');
+    const rawRole = localStorage.getItem('role');
+    
+    // Check for 'registrationId' first, then fallback to 'userId' (depending on what your index.html saved)
+    const registrationId = localStorage.getItem('registrationId') || localStorage.getItem('userId');
 
     // Security check
     if (!token) {
         window.location.href = 'index.html';
     }
 
+    // Determine exact role (handles both 'B'/'S' and 'BUYER'/'SUPPLIER')
+    const isBuyer = (rawRole === 'BUYER' || rawRole === 'B');
+    const isSupplier = (rawRole === 'SUPPLIER' || rawRole === 'S');
+
     // Display Welcome and ID
-    document.getElementById('welcome-title').innerText = `Welcome, ${role}`;
-    if (registrationId && registrationId !== 'null') {
+    const displayRoleName = isBuyer ? 'Buyer' : (isSupplier ? 'Supplier' : rawRole);
+    document.getElementById('welcome-title').innerText = `Welcome, ${displayRoleName}`;
+    
+    if (registrationId && registrationId !== 'null' && registrationId !== 'undefined') {
         document.getElementById('user-id-display').innerText = `ID: ${registrationId}`;
-    } else {
-        document.getElementById('user-id-display').style.display = 'none';
+        document.getElementById('user-id-display').style.display = 'inline-block';
     }
 
     // Show the correct section based on role
-    if (role === 'SUPPLIER') {
+    if (isSupplier) {
         document.getElementById('supplier-section').style.display = 'block';
-    } else if (role === 'BUYER') {
+    } else if (isBuyer) {
         document.getElementById('buyer-section').style.display = 'block';
         loadItems();
     }
@@ -93,6 +116,7 @@
         localStorage.removeItem('token');
         localStorage.removeItem('role');
         localStorage.removeItem('registrationId');
+        localStorage.removeItem('userId');
         window.location.href = 'index.html';
     }
 
@@ -109,7 +133,7 @@
                 itemType: document.getElementById('itemType').value,
                 price: document.getElementById('price').value,
                 grade: document.getElementById('grade').value,
-                localArea: document.getElementById('localArea').value
+                localArea: document.getElementById('localArea').value // Now sends 'ADM', 'KOB', etc.
             };
 
             try {
