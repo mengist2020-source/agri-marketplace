@@ -1,1 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Agri-Marketplace</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #263238; color: white; margin: 0; padding: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #455a64; padding-bottom: 10px; margin-bottom: 20px; }
+        .card { background: #37474f; padding: 20px; border-radius: 8px; margin-bottom: 15px; }
+        .btn { background: #c62828; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
+        .stat { font-size: 24px; color: #4caf50; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>Admin Control</h2>
+        <button class="btn" onclick="logout()">Logout</button>
+    </div>
 
+    <div class="card">
+        <h3>System Stats</h3>
+        <p>Total Users: <span class="stat" id="user-count">--</span></p>
+        <p>Total Items: <span class="stat" id="item-count">--</span></p>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const user = JSON.parse(localStorage.getItem('user'));
+
+        // Verify user is admin
+        if (!token || !user || user.role !== 'ADMIN') {
+            alert('Access Denied. Admins only.');
+            window.location.href = '/dashboard.html';
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/index.html';
+        }
+
+        // Fetch stats (You will need to create this route in your Express backend)
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/admin/stats', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (res.ok) {
+                    const data = await res.json();
+                    document.getElementById('user-count').innerText = data.totalUsers;
+                    document.getElementById('item-count').innerText = data.totalItems;
+                }
+            } catch (err) {
+                console.log('Stats route not implemented yet.');
+            }
+        }
+
+        loadStats();
+    </script>
+</body>
+</html>
