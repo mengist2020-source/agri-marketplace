@@ -1,61 +1,62 @@
 const { PrismaClient } = require('@prisma/client');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const prisma = new PrismaClient();
 
-// Supplier: Create Item
-exports.createItem = async (req, res) => {
+const register = async (req, res) => {
     try {
-        const { itemType, price, grade, localArea } = req.body;
-        
-        const item = await prisma.item.create({
-            data: {
-                supplierId: req.user.id, // From JWT
-                itemType,
-                price: parseFloat(price),
-                grade,
-                localArea,
-                isApproved: false
-            }
+        const { email, password, name, role, location } = req.body;
+
+        const existing = await prisma.user.findUnique({ where: { email } });
+        if (existing) return res.status(400).json({ error: "Email already exists" });
+
+        // Generate ID: B-ADM-100001
+        const lastUser = await prisma.user.findFirst({
+            where: { role: role, location: location },
+            orderBy: { registrationId: 'desc' }
         });
 
-        res.status(201).json({ message: "Item posted successfully", item });
+        let sequence = 100001;
+        if (lastUser && lastUser.registrationId) {
+            const parts = lastUser.registrationId.split('-');
+            sequence = parseInt(parts[2], 10) + 1;
+        }
+        const registrationId = `${role}-${location}-${sequence}`;
+
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(password, salt);
+
+        const user = await prisma.user.create({
+            data: { email, password: hashedPassword, name, role, location, registrationId }
+        });
+
+        res.status(201).json({ message: "Registration successful", userId: user.registrationId });
     } catch (error) {
-        res.status(500).json({ error: "Failed to post item" });
+        console.error(error);
+        res.status(500).json({ error: "Server error during registration" });
     }
 };
 
-// Buyer: Get Approved Items
-exports.getApprovedItems = async (req, res) => {
+const login = async (req, res) => {
     try {
-        const items = await prisma.item.findMany({
-            where: { isApproved: true },
-            include: {
-                supplier: {
-                    select: { name: true, registrationId: true }
-                }
-            }
-        });
-        res.json(items);
+        const { email, password } = req.body;
+        const user = await prisma.user.findUnique({ where: { email } });
+        if (!user) return res.status(404).json({ error: "User not found" });
+
+        const validPassword = await bcrypt.compare(password, user.password);
+        if (!validPassword) return res.status(400).json({ error: "Invalid credentials" });
+
+        const token = jwt.sign(
+            { id: user.id, role: user.role, registrationId: user.registrationId },
+            process.env.JWT_SECRET,
+            { expiresIn: '24h' }
+        );
+
+        res.json({ token, role: user.role, userId: user.registrationId });
     } catch (error) {
-        res.status(500).json({ error: "Failed to load items" });
+        console.error(error);
+        res.status(500).json({ error: "Server error during login" });
     }
 };
 
-// Buyer: Make an Offer (Create Deal)
-exports.makeOffer = async (req, res) => {
-    try {
-        const { itemId, offeredPrice } = req.body;
-
-        const deal = await prisma.deal.create({
-            data: {
-                itemId: parseInt(itemId),
-                buyerId: req.user.id,
-                agreedPrice: parseFloat(offeredPrice),
-                status: "PENDING"
-            }
-        });
-
-        res.status(201).json({ message: "Offer sent successfully", deal });
-    } catch (error) {
-        res.status(500).json({ error: "Failed to send offer" });
-    }
-};
+module.exports = { register, login };
