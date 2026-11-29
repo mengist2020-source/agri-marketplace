@@ -3,61 +3,176 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Panel - Agri-Marketplace</title>
+    <title>Admin Panel - AgriBridge</title>
     <style>
-        body { font-family: Arial, sans-serif; background-color: #263238; color: white; margin: 0; padding: 20px; }
-        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #455a64; padding-bottom: 10px; margin-bottom: 20px; }
-        .card { background: #37474f; padding: 20px; border-radius: 8px; margin-bottom: 15px; }
-        .btn { background: #c62828; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
-        .stat { font-size: 24px; color: #4caf50; font-weight: bold; }
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            margin: 0; 
+            min-height: 100vh;
+            background: linear-gradient(135deg, rgba(40, 20, 20, 0.85), rgba(20, 10, 10, 0.9)), 
+                        url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            box-sizing: border-box;
+        }
+
+        .container { 
+            background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(10px);
+            max-width: 500px; 
+            width: 100%;
+            margin: 20px auto; 
+            padding: 30px; 
+            border-radius: 15px; 
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); 
+        }
+
+        .header { text-align: center; margin-bottom: 20px; }
+        .logo-img { width: 100px; margin-bottom: 10px; }
+        
+        h1 { text-align: center; color: #b71c1c; margin: 10px 0; font-size: 24px; }
+        h2 { color: #333; font-size: 18px; border-bottom: 2px solid #e0e0e0; padding-bottom: 5px; margin-top: 25px; }
+
+        .card { 
+            background: #fff; 
+            padding: 15px; 
+            margin-bottom: 15px; 
+            border-left: 4px solid #b71c1c; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            font-size: 14px;
+        }
+
+        .seller-badge {
+            background: #e3f2fd;
+            color: #1565c0;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            float: right;
+        }
+
+        button { 
+            width: 100%; 
+            padding: 10px; 
+            background-color: #2e7d32; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 14px; 
+            font-weight: 600;
+            cursor: pointer; 
+            margin-top: 10px; 
+            transition: 0.3s;
+        }
+        
+        button:hover { background-color: #1b5e20; }
+        
+        .logout-btn { background-color: #dc3545; margin-top: 30px; padding: 12px; font-size: 16px;}
+        .logout-btn:hover { background-color: #c82333; }
+        
+        #message { text-align: center; margin-top: 15px; font-weight: 500; color: #2e7d32; font-size: 14px; }
     </style>
 </head>
 <body>
+
+<div class="container">
     <div class="header">
-        <h2>Admin Control</h2>
-        <button class="btn" onclick="logout()">Logout</button>
+        <!-- FIXED: Added / to ensure it loads from the public folder -->
+        <img src="/logo.jpg" alt="AgriBridge Logo" class="logo-img">
+        <h1>Admin Approval Panel</h1>
     </div>
+    
+    <h2>Pending Items</h2>
+    <div id="pending-list">Loading...</div>
+    
+    <button class="logout-btn" onclick="logout()">Logout</button>
+    <div id="message"></div>
+</div>
 
-    <div class="card">
-        <h3>System Stats</h3>
-        <p>Total Users: <span class="stat" id="user-count">--</span></p>
-        <p>Total Items: <span class="stat" id="item-count">--</span></p>
-    </div>
+<script>
+    // FIXED: Using relative path so it works everywhere
+    const API_BASE = "/api";
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('role');
 
-    <script>
-        const token = localStorage.getItem('token');
-        const user = JSON.parse(localStorage.getItem('user'));
+    // Security check
+    if (!token || role !== 'ADMIN') {
+        window.location.href = 'index.html';
+    }
 
-        // Verify user is admin
-        if (!token || !user || user.role !== 'ADMIN') {
-            alert('Access Denied. Admins only.');
-            window.location.href = '/dashboard.html';
-        }
+    function logout() {
+        // Clears all session data cleanly
+        localStorage.clear();
+        window.location.href = 'index.html';
+    }
 
-        function logout() {
-            localStorage.removeItem('token');
-            localStorage.removeItem('user');
-            window.location.href = '/index.html';
-        }
-
-        // Fetch stats (You will need to create this route in your Express backend)
-        async function loadStats() {
-            try {
-                const res = await fetch('/api/admin/stats', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                
-                if (res.ok) {
-                    const data = await res.json();
-                    document.getElementById('user-count').innerText = data.totalUsers;
-                    document.getElementById('item-count').innerText = data.totalItems;
-                }
-            } catch (err) {
-                console.log('Stats route not implemented yet.');
+    async function loadPendingItems() {
+        const list = document.getElementById('pending-list');
+        try {
+            const res = await fetch(`${API_BASE}/admin/pending-items`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const items = await res.json();
+            
+            if (items.length === 0) {
+                list.innerHTML = "<p style='font-size:14px; color:#666;'>No items waiting for approval.</p>";
+                return;
             }
-        }
 
-        loadStats();
-    </script>
+            list.innerHTML = items.map(item => {
+                const sellerId = item.sellerId || item.userId || 'N/A'; 
+                
+                return `
+                <div class="card">
+                    <div class="seller-badge">Seller: ${sellerId}</div>
+                    <strong>ID: ${item.id}</strong> | <span style="color:#b71c1c; font-weight:600;">${item.itemType}</span><br>
+                    Price: ${item.price} ETB | Grade: ${item.grade}<br>
+                    Location: ${item.localArea}
+                    <button onclick="approveItem(${item.id})">Approve Item</button>
+                </div>
+                `;
+            }).join('');
+        } catch (err) {
+            list.innerHTML = "<p style='color:red;'>Failed to load items.</p>";
+        }
+    }
+
+    async function approveItem(id) {
+        const msg = document.getElementById('message');
+        msg.style.color = '#1976d2';
+        msg.innerText = "Approving...";
+        
+        try {
+            const res = await fetch(`${API_BASE}/admin/approve-item/${id}`, {
+                method: 'POST', // Note: Ensure your backend expects POST for this action
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            
+            if (res.ok) {
+                msg.style.color = "#2e7d32";
+                msg.innerText = `Item ${id} approved!`;
+                loadPendingItems(); // Reload the list
+            } else {
+                msg.style.color = "red";
+                msg.innerText = "Failed to approve.";
+            }
+        } catch (err) {
+            msg.style.color = "red";
+            msg.innerText = "Network error.";
+        }
+    }
+
+    // Initial load
+    loadPendingItems();
+</script>
 </body>
 </html>
