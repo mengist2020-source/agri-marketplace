@@ -6,82 +6,20 @@
     <title>Dashboard - AgriBridge</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
-
-        body { 
-            font-family: 'Poppins', sans-serif; 
-            margin: 0; 
-            min-height: 100vh;
-            background: linear-gradient(135deg, rgba(20, 60, 30, 0.85), rgba(10, 30, 15, 0.9)), 
-                        url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?q=80&w=2070&auto=format&fit=crop');
-            background-size: cover;
-            background-attachment: fixed;
-            background-position: center;
-            padding: 20px;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-            box-sizing: border-box;
-        }
-
-        .container { 
-            background: rgba(255, 255, 255, 0.95); 
-            backdrop-filter: blur(10px);
-            max-width: 500px; 
-            width: 100%;
-            margin: 20px auto; 
-            padding: 30px; 
-            border-radius: 15px; 
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); 
-        }
-
+        body { font-family: 'Poppins', sans-serif; margin: 0; min-height: 100vh; background: linear-gradient(135deg, rgba(20, 60, 30, 0.85), rgba(10, 30, 15, 0.9)), url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?q=80&w=2070&auto=format&fit=crop'); background-size: cover; background-attachment: fixed; background-position: center; padding: 20px; display: flex; justify-content: center; align-items: flex-start; box-sizing: border-box; }
+        .container { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); max-width: 500px; width: 100%; margin: 20px auto; padding: 30px; border-radius: 15px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
         .header { text-align: center; margin-bottom: 20px; }
         .logo-img { width: 100px; margin-bottom: 10px; }
-        
         h1 { text-align: center; color: #1b5e20; margin: 10px 0; font-size: 24px; }
+        .user-id { font-size: 14px; color: #666; font-weight: 600; background: #e8f5e9; padding: 4px 10px; border-radius: 20px; display: inline-block; margin-top: 5px; }
         h2 { color: #2e7d32; font-size: 18px; border-bottom: 2px solid #e0e0e0; padding-bottom: 5px; margin-top: 25px; }
-
-        .card { 
-            background: #f9f9f9; 
-            padding: 15px; 
-            margin-bottom: 15px; 
-            border-left: 4px solid #2e7d32; 
-            border-radius: 8px; 
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-            font-size: 14px;
-        }
-
-        input, select { 
-            width: 100%; 
-            padding: 12px; 
-            margin: 8px 0; 
-            border: 1px solid #ccc; 
-            border-radius: 8px; 
-            box-sizing: border-box; 
-            font-family: 'Poppins', sans-serif;
-            background: #f9f9f9;
-        }
-        
+        .card { background: #f9f9f9; padding: 15px; margin-bottom: 15px; border-left: 4px solid #2e7d32; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); font-size: 14px; }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-family: 'Poppins', sans-serif; background: #f9f9f9; }
         input:focus { outline: none; border-color: #2e7d32; background: #fff; }
-
-        button { 
-            width: 100%; 
-            padding: 12px; 
-            background-color: #2e7d32; 
-            color: white; 
-            border: none; 
-            border-radius: 8px; 
-            font-size: 16px; 
-            font-weight: 600;
-            cursor: pointer; 
-            margin-top: 10px; 
-            transition: 0.3s;
-        }
-        
+        button { width: 100%; padding: 12px; background-color: #2e7d32; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 10px; transition: 0.3s; }
         button:hover { background-color: #1b5e20; transform: translateY(-2px); }
-        
         .logout-btn { background-color: #dc3545; margin-top: 30px; }
         .logout-btn:hover { background-color: #c82333; }
-        
         #message { text-align: center; margin-top: 15px; font-weight: 500; color: #2e7d32; font-size: 14px; }
     </style>
 </head>
@@ -91,8 +29,10 @@
     <div class="header">
         <img src="logo.jpg" alt="AgriBridge Logo" class="logo-img">
         <h1 id="welcome-title">Loading...</h1>
+        <div class="user-id" id="user-id-display">ID: Loading...</div>
     </div>
     
+    <!-- SUPPLIER SECTION -->
     <div id="supplier-section" style="display: none;">
         <h2>Post a New Item</h2>
         <form id="post-item-form">
@@ -104,6 +44,7 @@
         </form>
     </div>
 
+    <!-- BUYER SECTION -->
     <div id="buyer-section" style="display: none;">
         <h2>Available Approved Items</h2>
         <div id="items-list">Loading items...</div>
@@ -124,13 +65,22 @@
     const API_BASE = "https://agri-marketplace-s6or.onrender.com/api";
     const token = localStorage.getItem('token');
     const role = localStorage.getItem('role');
+    const registrationId = localStorage.getItem('registrationId');
 
+    // Security check
     if (!token) {
         window.location.href = 'index.html';
     }
 
+    // Display Welcome and ID
     document.getElementById('welcome-title').innerText = `Welcome, ${role}`;
+    if (registrationId && registrationId !== 'null') {
+        document.getElementById('user-id-display').innerText = `ID: ${registrationId}`;
+    } else {
+        document.getElementById('user-id-display').style.display = 'none';
+    }
 
+    // Show the correct section based on role
     if (role === 'SUPPLIER') {
         document.getElementById('supplier-section').style.display = 'block';
     } else if (role === 'BUYER') {
@@ -138,12 +88,15 @@
         loadItems();
     }
 
+    // Logout function
     function logout() {
         localStorage.removeItem('token');
         localStorage.removeItem('role');
+        localStorage.removeItem('registrationId');
         window.location.href = 'index.html';
     }
 
+    // --- SUPPLIER LOGIC ---
     const postItemForm = document.getElementById('post-item-form');
     if (postItemForm) {
         postItemForm.addEventListener('submit', async (e) => {
@@ -185,6 +138,7 @@
         });
     }
 
+    // --- BUYER LOGIC ---
     async function loadItems() {
         const list = document.getElementById('items-list');
         try {
