@@ -1,16 +1,24 @@
 require('dotenv').config();
 const app = require('./app');
-const { PrismaClient } = require('@prisma/client');
+const sequelize = require('./config/database');
 
-const prisma = new PrismaClient();
 const PORT = process.env.PORT || 5000;
 
-prisma.$connect()
-  .then(() => {
-    console.log('✅ Database Connected');
-    app.listen(PORT, () => console.log(`🚀 Server on port ${PORT}`));
-  })
-  .catch((err) => {
-    console.error('❌ DB Error:', err);
-    process.exit(1);
-  });
+async function startServer() {
+  try {
+    await sequelize.authenticate();
+    console.log('✅ Connected to Database.');
+    
+    // This creates the tables if they don't exist
+    await sequelize.sync({ alter: true }); 
+    console.log('✅ Database synced.');
+
+    app.listen(PORT, () => {
+      console.log(`🚀 Server running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error('❌ Database connection failed:', error);
+  }
+}
+
+startServer();
