@@ -101,6 +101,12 @@
         }
 
         .hidden { display: none; }
+        
+        /* Flexbox for side-by-side dropdowns */
+        .row { 
+            display: flex; 
+            gap: 10px; 
+        }
     </style>
 </head>
 <body>
@@ -110,12 +116,30 @@
     <h2 id="form-title">Login</h2>
     
     <form id="auth-form">
-        <div id="name-group" class="hidden">
+        <!-- Registration Only Fields -->
+        <div id="register-fields" class="hidden">
             <input type="text" id="name" placeholder="Full Name">
-            <select id="role">
-                <option value="BUYER">I am a Buyer</option>
-                <option value="SUPPLIER">I am a Supplier</option>
-            </select>
+            
+            <div class="row">
+                <select id="role">
+                    <option value="B">Buyer (B)</option>
+                    <option value="S">Seller (S)</option>
+                </select>
+
+                <select id="location">
+                    <option value="ADM">Adama</option>
+                    <option value="KOB">Kombolcha</option>
+                    <option value="WOY">Wolayta</option>
+                    <option value="BAH">Bahir Dar</option>
+                    <option value="LEK">Lekemt</option>
+                    <option value="AAB">Addis Ababa</option>
+                    <option value="SHA">Shashemene</option>
+                    <option value="HAW">Hawassa</option>
+                    <option value="GON">Gonder</option>
+                    <option value="JAW">Jawi - Metelel</option>
+                    <option value="HUM">Himera</option>
+                </select>
+            </div>
         </div>
         
         <input type="email" id="email" placeholder="Email Address" required>
@@ -140,7 +164,7 @@
     let isLogin = true;
 
     const form = document.getElementById('auth-form');
-    const nameGroup = document.getElementById('name-group');
+    const registerFields = document.getElementById('register-fields');
     const formTitle = document.getElementById('form-title');
     const submitBtn = document.getElementById('submit-btn');
     const toggleLink = document.getElementById('toggle-auth');
@@ -154,12 +178,12 @@
         if (isLogin) {
             formTitle.innerText = "Login";
             submitBtn.innerText = "Login";
-            nameGroup.classList.add('hidden');
+            registerFields.classList.add('hidden');
             toggleLink.innerText = "Need an account? Register here.";
         } else {
             formTitle.innerText = "Register";
             submitBtn.innerText = "Register";
-            nameGroup.classList.remove('hidden');
+            registerFields.classList.remove('hidden');
             toggleLink.innerText = "Already have an account? Login here.";
         }
     });
@@ -171,11 +195,18 @@
 
         const email = document.getElementById('email').value;
         const password = document.getElementById('password').value;
+        
+        // Registration specific values
         const name = document.getElementById('name').value;
         const role = document.getElementById('role').value;
+        const location = document.getElementById('location').value;
 
         const endpoint = isLogin ? '/login' : '/register';
-        const bodyData = isLogin ? { email, password } : { email, password, name, role };
+        
+        // Include name, role, and location in payload when registering
+        const bodyData = isLogin 
+            ? { email, password } 
+            : { email, password, name, role, location };
 
         try {
             const response = await fetch(API_URL + endpoint, {
@@ -192,6 +223,8 @@
                     messageDiv.innerText = "Login successful! Redirecting...";
                     localStorage.setItem('token', data.token);
                     localStorage.setItem('role', data.role);
+                    // Store the generated ID if your backend returns it
+                    if (data.userId) localStorage.setItem('userId', data.userId);
                     
                     setTimeout(() => {
                         if (data.role === 'ADMIN') {
@@ -202,8 +235,17 @@
                     }, 1000);
 
                 } else {
-                    messageDiv.innerText = "Registration successful! Please login.";
-                    toggleLink.click(); 
+                    // If backend returns the generated userId, show it to the user
+                    if(data.userId) {
+                        messageDiv.innerHTML = `Registration successful!<br>Your ID is: <b>${data.userId}</b><br>Please login.`;
+                    } else {
+                        messageDiv.innerText = "Registration successful! Please login.";
+                    }
+                    
+                    // Optional: auto switch back to login after 4 seconds
+                    setTimeout(() => {
+                        toggleLink.click(); 
+                    }, 4000);
                 }
             } else {
                 messageDiv.style.color = "red";
