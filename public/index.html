@@ -3,88 +3,263 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Agri-Marketplace - Login</title>
+    <title>AgriBridge Ethiopia</title>
     <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
-        h2 { text-align: center; color: #2e7d32; }
-        input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
-        button { width: 100%; padding: 10px; background-color: #2e7d32; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; margin-top: 10px; }
-        button:hover { background-color: #1b5e20; }
-        .toggle-link { text-align: center; margin-top: 15px; font-size: 14px; color: #555; cursor: pointer; }
-        .error { color: red; text-align: center; font-size: 14px; margin-top: 10px; display: none; }
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            margin: 0; 
+            height: 100vh;
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            background: linear-gradient(135deg, rgba(20, 60, 30, 0.8), rgba(10, 30, 15, 0.9)), 
+                        url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .container { 
+            background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(10px);
+            padding: 40px 30px; 
+            border-radius: 15px; 
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); 
+            width: 320px; 
+            text-align: center;
+        }
+
+        .logo-img {
+            width: 120px;
+            margin-bottom: 10px;
+        }
+
+        h2 { 
+            color: #1b5e20; 
+            margin-bottom: 25px;
+            font-weight: 600;
+        }
+
+        input, select { 
+            width: 100%; 
+            padding: 12px; 
+            margin: 8px 0; 
+            border: 1px solid #ccc; 
+            border-radius: 8px; 
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+            background: #f9f9f9;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #2e7d32; 
+            background: #fff;
+        }
+
+        button { 
+            width: 100%; 
+            padding: 12px; 
+            background-color: #2e7d32; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 16px; 
+            font-weight: 600;
+            cursor: pointer; 
+            margin-top: 15px; 
+            transition: 0.3s;
+        }
+
+        button:hover { 
+            background-color: #1b5e20; 
+            transform: translateY(-2px);
+        }
+
+        .toggle-link { 
+            text-align: center; 
+            display: block; 
+            margin-top: 20px; 
+            color: #666; 
+            cursor: pointer; 
+            font-size: 14px;
+            text-decoration: none;
+        }
+
+        .toggle-link:hover {
+            color: #2e7d32;
+            text-decoration: underline;
+        }
+
+        #message { 
+            text-align: center; 
+            margin-top: 15px; 
+            font-weight: 500; 
+            font-size: 14px;
+            color: red; 
+        }
+
+        .hidden { display: none; }
+        
+        .row { 
+            display: flex; 
+            gap: 10px; 
+        }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h2 id="form-title">Login</h2>
-        <form id="auth-form">
-            <input type="text" id="name" placeholder="Full Name (Register only)" style="display: none;">
-            <input type="email" id="email" placeholder="Email Address" required>
-            <input type="password" id="password" placeholder="Password" required>
-            <button type="submit" id="submit-btn">Login</button>
-        </form>
-        <div class="error" id="error-msg"></div>
-        <div class="toggle-link" id="toggle-btn">Don't have an account? Register here.</div>
-    </div>
 
-    <script>
-        let isLogin = true;
-        const form = document.getElementById('auth-form');
-        const nameInput = document.getElementById('name');
-        const title = document.getElementById('form-title');
-        const submitBtn = document.getElementById('submit-btn');
-        const toggleBtn = document.getElementById('toggle-btn');
-        const errorMsg = document.getElementById('error-msg');
+<div class="container">
+    <!-- FIXED: Added / to ensure it loads from the public folder -->
+    <img src="/logo.jpg" alt="AgriBridge Logo" class="logo-img">
+    <h2 id="form-title">Login</h2>
+    
+    <form id="auth-form">
+        <!-- Registration Only Fields -->
+        <div id="register-fields" class="hidden">
+            <input type="text" id="name" placeholder="Full Name">
+            
+            <div class="row">
+                <select id="role">
+                    <option value="B">Buyer (B)</option>
+                    <option value="S">Seller (S)</option>
+                </select>
 
-        toggleBtn.addEventListener('click', () => {
-            isLogin = !isLogin;
-            if (isLogin) {
-                title.innerText = "Login";
-                submitBtn.innerText = "Login";
-                nameInput.style.display = "none";
-                toggleBtn.innerText = "Don't have an account? Register here.";
-            } else {
-                title.innerText = "Register";
-                submitBtn.innerText = "Register";
-                nameInput.style.display = "block";
-                toggleBtn.innerText = "Already have an account? Login here.";
-            }
-            errorMsg.style.display = "none";
-        });
+                <select id="location">
+                    <option value="ADM">Adama</option>
+                    <option value="KOB">Kombolcha</option>
+                    <option value="WOY">Wolayta</option>
+                    <option value="BAH">Bahir Dar</option>
+                    <option value="LEK">Lekemt</option>
+                    <option value="AAB">Addis Ababa</option>
+                    <option value="SHA">Shashemene</option>
+                    <option value="HAW">Hawassa</option>
+                    <option value="GON">Gonder</option>
+                    <option value="JAW">Jawi - Metelel</option>
+                    <option value="HUM">Himera</option>
+                </select>
+            </div>
+        </div>
+        
+        <input type="email" id="email" placeholder="Email Address" required>
+        <input type="password" id="password" placeholder="Password" required>
+        
+        <button type="submit" id="submit-btn">Login</button>
+    </form>
 
-        form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            const name = nameInput.value;
+    <a class="toggle-link" id="toggle-auth">Need an account? Register here.</a>
+    <div id="message"></div>
+</div>
 
-            const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
-            const bodyData = isLogin ? { email, password } : { name, email, password };
+<script>
+    const existingToken = localStorage.getItem('token');
+    if (existingToken) {
+        const role = localStorage.getItem('role');
+        if (role === 'ADMIN') window.location.href = 'admin.html';
+        else window.location.href = 'dashboard.html';
+    }
 
-            try {
-                const response = await fetch(endpoint, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(bodyData)
-                });
+    // FIXED: Changed to relative path so it works on Render and Localhost
+    const API_URL = "/api/auth";
+    let isLogin = true;
 
-                const data = await response.json();
+    const form = document.getElementById('auth-form');
+    const registerFields = document.getElementById('register-fields');
+    const formTitle = document.getElementById('form-title');
+    const submitBtn = document.getElementById('submit-btn');
+    const toggleLink = document.getElementById('toggle-auth');
+    const messageDiv = document.getElementById('message');
 
-                if (response.ok) {
-                    // Save token and redirect
+    toggleLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        isLogin = !isLogin;
+        messageDiv.innerText = "";
+
+        if (isLogin) {
+            formTitle.innerText = "Login";
+            submitBtn.innerText = "Login";
+            registerFields.classList.add('hidden');
+            toggleLink.innerText = "Need an account? Register here.";
+        } else {
+            formTitle.innerText = "Register";
+            submitBtn.innerText = "Register";
+            registerFields.classList.remove('hidden');
+            toggleLink.innerText = "Already have an account? Login here.";
+        }
+    });
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        messageDiv.style.color = "#1976d2";
+        messageDiv.innerText = "Connecting to server...";
+
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        
+        // Registration specific values
+        const name = document.getElementById('name').value;
+        const role = document.getElementById('role').value;
+        const location = document.getElementById('location').value;
+
+        const endpoint = isLogin ? '/login' : '/register';
+        
+        // Include name, role, and location in payload when registering
+        const bodyData = isLogin 
+            ? { email, password } 
+            : { email, password, name, role, location };
+
+        try {
+            const response = await fetch(API_URL + endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bodyData)
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                messageDiv.style.color = "#2e7d32"; 
+                if (isLogin) {
+                    messageDiv.innerText = "Login successful! Redirecting...";
                     localStorage.setItem('token', data.token);
-                    localStorage.setItem('user', JSON.stringify(data.user));
-                    window.location.href = '/dashboard.html';
+                    localStorage.setItem('role', data.role);
+                    
+                    // Store the generated ID if your backend returns it
+                    if (data.userId) localStorage.setItem('userId', data.userId);
+                    if (data.registrationId) localStorage.setItem('registrationId', data.registrationId);
+                    
+                    setTimeout(() => {
+                        if (data.role === 'ADMIN') {
+                            window.location.href = 'admin.html';
+                        } else {
+                            window.location.href = 'dashboard.html';
+                        }
+                    }, 1000);
+
                 } else {
-                    errorMsg.innerText = data.message || 'Authentication failed';
-                    errorMsg.style.display = 'block';
+                    // If backend returns the generated userId, show it to the user
+                    if(data.userId || data.registrationId) {
+                        const idToShow = data.registrationId || data.userId;
+                        messageDiv.innerHTML = `Registration successful!<br>Your ID is: <b>${idToShow}</b><br>Please login.`;
+                    } else {
+                        messageDiv.innerText = "Registration successful! Please login.";
+                    }
+                    
+                    // Optional: auto switch back to login after 4 seconds
+                    setTimeout(() => {
+                        toggleLink.click(); 
+                    }, 4000);
                 }
-            } catch (err) {
-                errorMsg.innerText = 'Network error. Please try again.';
-                errorMsg.style.display = 'block';
+            } else {
+                messageDiv.style.color = "red";
+                messageDiv.innerText = data.error || data.message || "Something went wrong";
             }
-        });
-    </script>
+        } catch (error) {
+            messageDiv.style.color = "red";
+            messageDiv.innerText = "Server error. Is Render awake?";
+        }
+    });
+</script>
 </body>
 </html>
