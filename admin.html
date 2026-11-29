@@ -50,6 +50,16 @@
             font-size: 14px;
         }
 
+        .seller-badge {
+            background: #e3f2fd;
+            color: #1565c0;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            float: right;
+        }
+
         button { 
             width: 100%; 
             padding: 10px; 
@@ -92,13 +102,17 @@
     const token = localStorage.getItem('token');
     const role = localStorage.getItem('role');
 
+    // Security check
     if (!token || role !== 'ADMIN') {
         window.location.href = 'index.html';
     }
 
     function logout() {
+        // Clear all session data
         localStorage.removeItem('token');
         localStorage.removeItem('role');
+        localStorage.removeItem('registrationId');
+        localStorage.removeItem('userId');
         window.location.href = 'index.html';
     }
 
@@ -115,14 +129,21 @@
                 return;
             }
 
-            list.innerHTML = items.map(item => `
+            // Added a display for the Seller's Registration ID
+            list.innerHTML = items.map(item => {
+                // Looks for item.sellerId, item.userId, or falls back to 'N/A'
+                const sellerId = item.sellerId || item.userId || 'N/A'; 
+                
+                return `
                 <div class="card">
+                    <div class="seller-badge">Seller: ${sellerId}</div>
                     <strong>ID: ${item.id}</strong> | <span style="color:#b71c1c; font-weight:600;">${item.itemType}</span><br>
                     Price: ${item.price} ETB | Grade: ${item.grade}<br>
                     Location: ${item.localArea}
                     <button onclick="approveItem(${item.id})">Approve Item</button>
                 </div>
-            `).join('');
+                `;
+            }).join('');
         } catch (err) {
             list.innerHTML = "<p style='color:red;'>Failed to load items.</p>";
         }
@@ -142,7 +163,7 @@
             if (res.ok) {
                 msg.style.color = "#2e7d32";
                 msg.innerText = `Item ${id} approved!`;
-                loadPendingItems();
+                loadPendingItems(); // Reload the list
             } else {
                 msg.style.color = "red";
                 msg.innerText = "Failed to approve.";
@@ -153,6 +174,7 @@
         }
     }
 
+    // Initial load
     loadPendingItems();
 </script>
 </body>
