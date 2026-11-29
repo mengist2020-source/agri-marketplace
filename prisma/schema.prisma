@@ -3,26 +3,25 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql" // Keep this as postgresql if using Render/Neon/Supabase
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
-// 1. USER MODEL (Admin, Supplier, Buyer)
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  password  String
-  name      String
-  role      String   @default("BUYER") 
-  createdAt DateTime @default(now())
+  id             Int      @id @default(autoincrement())
+  registrationId String?  @unique // NEW: Stores B-ADM-100001
+  email          String   @unique
+  password       String
+  name           String
+  role           String   @default("BUYER") 
+  location       String?  // NEW: Stores location code
+  createdAt      DateTime @default(now())
 
-  // Relations
-  items     Item[]         // If the user is a Supplier
-  requests  BuyerRequest[] // If the user is a Buyer
-  deals     Deal[]         // If the user is a Buyer making offers
+  items     Item[]         
+  requests  BuyerRequest[] 
+  deals     Deal[]         
 }
 
-// 2. ITEM MODEL (Posted by Suppliers)
 model Item {
   id         Int      @id @default(autoincrement())
   supplierId Int
@@ -30,15 +29,13 @@ model Item {
   price      Float
   grade      String
   localArea  String
-  isApproved Boolean  @default(false) // NEW: Admin must approve before buyers see it
+  isApproved Boolean  @default(false)
   createdAt  DateTime @default(now())
 
-  // Relations
   supplier   User     @relation(fields: [supplierId], references: [id])
   deals      Deal[]   
 }
 
-// 3. BUYER REQUEST MODEL (Posted by Buyers)
 model BuyerRequest {
   id         Int      @id @default(autoincrement())
   buyerId    Int
@@ -46,36 +43,31 @@ model BuyerRequest {
   quantity   Float
   quality    String
   place      String
-  ecxStatus  String   // VIA_ECX, NOT_IN_ECX, DIRECT
+  ecxStatus  String   
   createdAt  DateTime @default(now())
 
-  // Relations
   buyer      User     @relation(fields: [buyerId], references: [id])
 }
 
-// 4. DEAL MODEL (Connects a Buyer to a Supplier's Item)
 model Deal {
   id          Int      @id @default(autoincrement())
   itemId      Int
   buyerId     Int
   agreedPrice Float
-  status      String   @default("PENDING") // PENDING, AGREED, COMPLETED
+  status      String   @default("PENDING") 
   createdAt   DateTime @default(now())
 
-  // Relations
   item        Item         @relation(fields: [itemId], references: [id])
   buyer       User         @relation(fields: [buyerId], references: [id])
   transaction Transaction?
 }
 
-// 5. TRANSACTION MODEL (Holds the 10% Guarantee)
 model Transaction {
   id               Int      @id @default(autoincrement())
   dealId           Int      @unique
   guaranteeAmount  Float
-  status           String   @default("HELD") // HELD, RELEASED
+  status           String   @default("HELD") 
   createdAt        DateTime @default(now())
 
-  // Relations
   deal             Deal     @relation(fields: [dealId], references: [id])
 }
