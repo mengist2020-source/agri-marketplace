@@ -1,1 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
 
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  seller
+  buyer
+  admin
+}
+
+enum Status {
+  pending
+  verified
+  rejected
+}
+
+enum PostStatus {
+  pending
+  live
+  closed
+}
+
+enum DealState {
+  requested
+  buyer_marked_deposit_paid
+  escrow_paid
+  seller_accepted
+  deal_locked
+  delivering
+  delivered
+  completed
+  failed
+}
+
+model User {
+  id               String   @id @default(uuid())
+  codedId          String   @unique
+  role             Role
+  fullName         String
+  phone            String   @unique
+  passwordHash     String
+  tradeLicenseNo   String
+  tradeLicenseFile String
+  tinNo            String
+  tinFile          String
+  location         String?
+  trustScore       Int      @default(0)
+  trustBadge       String   @default("new")
+  status           Status   @default(pending)
+  createdAt        DateTime @default(now())
+
+  posts        Post[]
+  dealsAsBuyer DealRequest[]
+}
+
+model Post {
+  id          String     @id @default(uuid())
+  sellerId    String
+  product     String
+  grade       String
+  location    String
+  price       Float
+  onHandStock Float
+  pricingModel String
+  status      PostStatus @default(pending)
+  createdAt   DateTime   @default(now())
+
+  seller User          @relation(fields: [sellerId], references: [id])
+  deals  DealRequest[]
+}
+
+model DealRequest {
+  id             String    @id @default(uuid())
+  postId         String
+  buyerId        String
+  quantity       Float
+  offeredPrice   Float
+  dealValue      Float
+  escrowAmount   Float
+  buyerComm      Float
+  sellerComm     Float
+  dealState      DealState @default(requested)
+  
+  depositRef     String?
+  depositProof   String?
+  
+  buyerCommitAt  DateTime?
+  sellerCommitAt DateTime?
+  dealLockedAt   DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  post  Post @relation(fields: [postId], references: [id])
+  buyer User @relation(fields: [buyerId], references: [id])
+}
