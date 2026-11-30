@@ -3,263 +3,95 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AgriBridge Ethiopia</title>
+    <title>AgriBridge Login</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
-
-        body { 
-            font-family: 'Poppins', sans-serif; 
-            margin: 0; 
-            height: 100vh;
-            display: flex; 
-            justify-content: center; 
-            align-items: center;
-            background: linear-gradient(135deg, rgba(20, 60, 30, 0.8), rgba(10, 30, 15, 0.9)), 
-                        url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?q=80&w=2070&auto=format&fit=crop');
-            background-size: cover;
-            background-position: center;
-        }
-
-        .container { 
-            background: rgba(255, 255, 255, 0.95); 
-            backdrop-filter: blur(10px);
-            padding: 40px 30px; 
-            border-radius: 15px; 
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); 
-            width: 320px; 
-            text-align: center;
-        }
-
-        .logo-img {
-            width: 120px;
-            margin-bottom: 10px;
-        }
-
-        h2 { 
-            color: #1b5e20; 
-            margin-bottom: 25px;
-            font-weight: 600;
-        }
-
-        input, select { 
-            width: 100%; 
-            padding: 12px; 
-            margin: 8px 0; 
-            border: 1px solid #ccc; 
-            border-radius: 8px; 
-            box-sizing: border-box;
-            font-family: 'Poppins', sans-serif;
-            background: #f9f9f9;
-        }
-
-        input:focus, select:focus {
-            outline: none;
-            border-color: #2e7d32; 
-            background: #fff;
-        }
-
-        button { 
-            width: 100%; 
-            padding: 12px; 
-            background-color: #2e7d32; 
-            color: white; 
-            border: none; 
-            border-radius: 8px; 
-            font-size: 16px; 
-            font-weight: 600;
-            cursor: pointer; 
-            margin-top: 15px; 
-            transition: 0.3s;
-        }
-
-        button:hover { 
-            background-color: #1b5e20; 
-            transform: translateY(-2px);
-        }
-
-        .toggle-link { 
-            text-align: center; 
-            display: block; 
-            margin-top: 20px; 
-            color: #666; 
-            cursor: pointer; 
-            font-size: 14px;
-            text-decoration: none;
-        }
-
-        .toggle-link:hover {
-            color: #2e7d32;
-            text-decoration: underline;
-        }
-
-        #message { 
-            text-align: center; 
-            margin-top: 15px; 
-            font-weight: 500; 
-            font-size: 14px;
-            color: red; 
-        }
-
+        body { font-family: sans-serif; background: #e8f5e9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: white; padding: 30px; border-radius: 10px; width: 350px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #1b5e20; }
+        input, select { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #2e7d32; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        button:hover { background: #1b5e20; }
+        .toggle { text-align: center; margin-top: 15px; font-size: 14px; color: #1976d2; cursor: pointer; }
+        #msg { text-align: center; color: red; margin-top: 10px; font-weight: bold; }
         .hidden { display: none; }
-        
-        .row { 
-            display: flex; 
-            gap: 10px; 
-        }
     </style>
 </head>
 <body>
-
-<div class="container">
-    <!-- FIXED: Added / to ensure it loads from the public folder -->
-    <img src="/logo.jpg" alt="AgriBridge Logo" class="logo-img">
-    <h2 id="form-title">Login</h2>
-    
-    <form id="auth-form">
-        <!-- Registration Only Fields -->
-        <div id="register-fields" class="hidden">
-            <input type="text" id="name" placeholder="Full Name">
-            
-            <div class="row">
-                <select id="role">
-                    <option value="B">Buyer (B)</option>
-                    <option value="S">Seller (S)</option>
-                </select>
-
-                <select id="location">
-                    <option value="ADM">Adama</option>
-                    <option value="KOB">Kombolcha</option>
-                    <option value="WOY">Wolayta</option>
-                    <option value="BAH">Bahir Dar</option>
-                    <option value="LEK">Lekemt</option>
-                    <option value="AAB">Addis Ababa</option>
-                    <option value="SHA">Shashemene</option>
-                    <option value="HAW">Hawassa</option>
-                    <option value="GON">Gonder</option>
-                    <option value="JAW">Jawi - Metelel</option>
-                    <option value="HUM">Himera</option>
-                </select>
-            </div>
+<div class="card">
+    <h2 id="title">Login</h2>
+    <div id="msg"></div>
+    <form id="authForm">
+        <div id="regFields" class="hidden">
+            <input type="text" id="name" placeholder="Full Name" required>
+            <input type="text" id="license" placeholder="Trade License No" required>
+            <input type="text" id="tin" placeholder="TIN No" required>
+            <input type="file" id="licenseFile" required>
+            <input type="file" id="tinFile" required>
+            <select id="role">
+                <option value="buyer">Buyer</option>
+                <option value="seller">Seller</option>
+            </select>
         </div>
-        
-        <input type="email" id="email" placeholder="Email Address" required>
+        <input type="text" id="phone" placeholder="Phone (+2519...)" required>
         <input type="password" id="password" placeholder="Password" required>
-        
-        <button type="submit" id="submit-btn">Login</button>
+        <button type="submit" id="btn">Login</button>
     </form>
-
-    <a class="toggle-link" id="toggle-auth">Need an account? Register here.</a>
-    <div id="message"></div>
+    <div class="toggle" id="toggleBtn">Need an account? Register</div>
 </div>
-
 <script>
-    const existingToken = localStorage.getItem('token');
-    if (existingToken) {
-        const role = localStorage.getItem('role');
-        if (role === 'ADMIN') window.location.href = 'admin.html';
-        else window.location.href = 'dashboard.html';
-    }
-
-    // FIXED: Changed to relative path so it works on Render and Localhost
-    const API_URL = "/api/auth";
+    const API = "/api/auth";
     let isLogin = true;
+    const form = document.getElementById('authForm');
 
-    const form = document.getElementById('auth-form');
-    const registerFields = document.getElementById('register-fields');
-    const formTitle = document.getElementById('form-title');
-    const submitBtn = document.getElementById('submit-btn');
-    const toggleLink = document.getElementById('toggle-auth');
-    const messageDiv = document.getElementById('message');
-
-    toggleLink.addEventListener('click', (e) => {
-        e.preventDefault();
+    document.getElementById('toggleBtn').onclick = () => {
         isLogin = !isLogin;
-        messageDiv.innerText = "";
+        document.getElementById('title').innerText = isLogin ? "Login" : "Register";
+        document.getElementById('btn').innerText = isLogin ? "Login" : "Register";
+        document.getElementById('regFields').classList.toggle('hidden');
+        document.getElementById('toggleBtn').innerText = isLogin ? "Need an account? Register" : "Already have an account? Login";
+    };
 
-        if (isLogin) {
-            formTitle.innerText = "Login";
-            submitBtn.innerText = "Login";
-            registerFields.classList.add('hidden');
-            toggleLink.innerText = "Need an account? Register here.";
-        } else {
-            formTitle.innerText = "Register";
-            submitBtn.innerText = "Register";
-            registerFields.classList.remove('hidden');
-            toggleLink.innerText = "Already have an account? Login here.";
-        }
-    });
-
-    form.addEventListener('submit', async (e) => {
+    form.onsubmit = async (e) => {
         e.preventDefault();
-        messageDiv.style.color = "#1976d2";
-        messageDiv.innerText = "Connecting to server...";
+        const msg = document.getElementById('msg');
+        msg.innerText = "Processing...";
+        msg.style.color = "blue";
 
-        const email = document.getElementById('email').value;
+        const phone = document.getElementById('phone').value;
         const password = document.getElementById('password').value;
-        
-        // Registration specific values
-        const name = document.getElementById('name').value;
-        const role = document.getElementById('role').value;
-        const location = document.getElementById('location').value;
-
-        const endpoint = isLogin ? '/login' : '/register';
-        
-        // Include name, role, and location in payload when registering
-        const bodyData = isLogin 
-            ? { email, password } 
-            : { email, password, name, role, location };
 
         try {
-            const response = await fetch(API_URL + endpoint, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(bodyData)
-            });
-
-            const data = await response.json();
-
-            if (response.ok) {
-                messageDiv.style.color = "#2e7d32"; 
-                if (isLogin) {
-                    messageDiv.innerText = "Login successful! Redirecting...";
-                    localStorage.setItem('token', data.token);
-                    localStorage.setItem('role', data.role);
-                    
-                    // Store the generated ID if your backend returns it
-                    if (data.userId) localStorage.setItem('userId', data.userId);
-                    if (data.registrationId) localStorage.setItem('registrationId', data.registrationId);
-                    
-                    setTimeout(() => {
-                        if (data.role === 'ADMIN') {
-                            window.location.href = 'admin.html';
-                        } else {
-                            window.location.href = 'dashboard.html';
-                        }
-                    }, 1000);
-
-                } else {
-                    // If backend returns the generated userId, show it to the user
-                    if(data.userId || data.registrationId) {
-                        const idToShow = data.registrationId || data.userId;
-                        messageDiv.innerHTML = `Registration successful!<br>Your ID is: <b>${idToShow}</b><br>Please login.`;
-                    } else {
-                        messageDiv.innerText = "Registration successful! Please login.";
-                    }
-                    
-                    // Optional: auto switch back to login after 4 seconds
-                    setTimeout(() => {
-                        toggleLink.click(); 
-                    }, 4000);
-                }
+            if (isLogin) {
+                const res = await fetch(`${API}/login`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ phone, password })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    localStorage.setItem('token', data.data.token);
+                    localStorage.setItem('role', data.data.user.role);
+                    localStorage.setItem('codedId', data.data.user.codedId);
+                    window.location.href = 'dashboard.html';
+                } else { msg.innerText = data.error?.message || "Login failed"; msg.style.color = "red"; }
             } else {
-                messageDiv.style.color = "red";
-                messageDiv.innerText = data.error || data.message || "Something went wrong";
+                const fd = new FormData();
+                fd.append('fullName', document.getElementById('name').value);
+                fd.append('phone', phone);
+                fd.append('password', password);
+                fd.append('role', document.getElementById('role').value);
+                fd.append('tradeLicenseNo', document.getElementById('license').value);
+                fd.append('tinNo', document.getElementById('tin').value);
+                fd.append('tradeLicenseFile', document.getElementById('licenseFile').files[0]);
+                fd.append('tinFile', document.getElementById('tinFile').files[0]);
+
+                const res = await fetch(`${API}/register`, { method: 'POST', body: fd });
+                const data = await res.json();
+                if (res.ok) { msg.innerText = "Registered! Please login."; msg.style.color = "green"; document.getElementById('toggleBtn').click(); }
+                else { msg.innerText = data.error?.message || "Registration failed"; msg.style.color = "red"; }
             }
-        } catch (error) {
-            messageDiv.style.color = "red";
-            messageDiv.innerText = "Server error. Is Render awake?";
-        }
-    });
+        } catch (err) { msg.innerText = "Network error. Server awake?"; msg.style.color = "red"; }
+    };
 </script>
 </body>
 </html>
