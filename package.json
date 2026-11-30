@@ -1,15 +1,10 @@
 {
-  "name": "adama-agribridge",
+  "name": "agri-marketplace",
   "version": "1.0.0",
   "type": "module",
-  "description": "Adama AgriBridge",
   "scripts": {
-    "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "db:push": "prisma db push",
-    "db:generate": "prisma generate",
-    "db:studio": "prisma studio",
-    "seed": "node prisma/seed.js"
+    "dev": "node --watch src/index.js"
   },
   "dependencies": {
     "@prisma/client": "5.22.0",
