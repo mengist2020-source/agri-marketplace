@@ -5,19 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AgriBridge Login</title>
     <style>
-        body { font-family: sans-serif; background: #e8f5e9; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .card { background: white; padding: 30px; border-radius: 10px; width: 350px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        h2 { text-align: center; color: #1b5e20; }
-        input, select { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
-        button { width: 100%; padding: 12px; background: #2e7d32; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+        body { font-family: 'Poppins', sans-serif; margin: 0; height: 100vh; display: flex; justify-content: center; align-items: center; background: linear-gradient(135deg, rgba(20, 60, 30, 0.8), rgba(10, 30, 15, 0.9)), url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?q=80&w=2070&auto=format&fit=crop'); background-size: cover; background-position: center; }
+        .card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 30px; border-radius: 15px; width: 340px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); text-align: center; max-height: 90vh; overflow-y: auto; }
+        .logo-img { width: 100px; margin-bottom: 10px; border-radius: 10px; }
+        h2 { color: #1b5e20; margin-top: 0; margin-bottom: 20px; }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-family: 'Poppins', sans-serif; background: #f9f9f9; }
+        input[type="file"] { padding: 8px; font-size: 12px; }
+        button { width: 100%; padding: 12px; background: #2e7d32; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 15px; transition: 0.3s; }
         button:hover { background: #1b5e20; }
-        .toggle { text-align: center; margin-top: 15px; font-size: 14px; color: #1976d2; cursor: pointer; }
-        #msg { text-align: center; color: red; margin-top: 10px; font-weight: bold; }
+        .toggle { text-align: center; margin-top: 15px; font-size: 14px; color: #1976d2; cursor: pointer; font-weight: 600; }
+        #msg { text-align: center; color: red; margin-top: 10px; font-weight: 500; font-size: 14px; }
         .hidden { display: none; }
+        .row { display: flex; gap: 10px; }
+        label { font-size: 12px; color: #555; display: block; text-align: left; margin-top: 10px; margin-bottom: -5px;}
     </style>
 </head>
 <body>
 <div class="card">
+    <!-- THIS ADDS THE LOGO BACK -->
+    <img src="/logo.jpg" alt="AgriBridge Logo" class="logo-img" onerror="this.style.display='none'">
+    
     <h2 id="title">Login</h2>
     <div id="msg"></div>
     <form id="authForm">
@@ -25,12 +33,21 @@
             <input type="text" id="name" placeholder="Full Name" required>
             <input type="text" id="license" placeholder="Trade License No" required>
             <input type="text" id="tin" placeholder="TIN No" required>
+            
+            <label>Upload Trade License (Image/PDF)</label>
             <input type="file" id="licenseFile" required>
+            
+            <label>Upload TIN Certificate (Image/PDF)</label>
             <input type="file" id="tinFile" required>
-            <select id="role">
-                <option value="buyer">Buyer</option>
-                <option value="seller">Seller</option>
-            </select>
+            
+            <div class="row">
+                <select id="role">
+                    <option value="buyer">Buyer</option>
+                    <option value="seller">Seller</option>
+                </select>
+                <!-- THIS ADDS THE MISSING LOCATION FIELD -->
+                <input type="text" id="location" placeholder="Location" value="Adama" required>
+            </div>
         </div>
         <input type="text" id="phone" placeholder="Phone (+2519...)" required>
         <input type="password" id="password" placeholder="Password" required>
@@ -49,13 +66,14 @@
         document.getElementById('btn').innerText = isLogin ? "Login" : "Register";
         document.getElementById('regFields').classList.toggle('hidden');
         document.getElementById('toggleBtn').innerText = isLogin ? "Need an account? Register" : "Already have an account? Login";
+        document.getElementById('msg').innerText = "";
     };
 
     form.onsubmit = async (e) => {
         e.preventDefault();
         const msg = document.getElementById('msg');
         msg.innerText = "Processing...";
-        msg.style.color = "blue";
+        msg.style.color = "#1976d2";
 
         const phone = document.getElementById('phone').value;
         const password = document.getElementById('password').value;
@@ -80,6 +98,7 @@
                 fd.append('phone', phone);
                 fd.append('password', password);
                 fd.append('role', document.getElementById('role').value);
+                fd.append('location', document.getElementById('location').value);
                 fd.append('tradeLicenseNo', document.getElementById('license').value);
                 fd.append('tinNo', document.getElementById('tin').value);
                 fd.append('tradeLicenseFile', document.getElementById('licenseFile').files[0]);
@@ -87,7 +106,11 @@
 
                 const res = await fetch(`${API}/register`, { method: 'POST', body: fd });
                 const data = await res.json();
-                if (res.ok) { msg.innerText = "Registered! Please login."; msg.style.color = "green"; document.getElementById('toggleBtn').click(); }
+                if (res.ok) { 
+                    msg.innerText = "Registered! Please login. Admin will verify you."; 
+                    msg.style.color = "green"; 
+                    document.getElementById('toggleBtn').click(); 
+                }
                 else { msg.innerText = data.error?.message || "Registration failed"; msg.style.color = "red"; }
             }
         } catch (err) { msg.innerText = "Network error. Server awake?"; msg.style.color = "red"; }
