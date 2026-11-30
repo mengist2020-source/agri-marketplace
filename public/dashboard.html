@@ -3,223 +3,195 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - AgriBridge</title>
+    <title>AgriBridge Dashboard</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
-        body { font-family: 'Poppins', sans-serif; margin: 0; min-height: 100vh; background: linear-gradient(135deg, rgba(20, 60, 30, 0.85), rgba(10, 30, 15, 0.9)), url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?q=80&w=2070&auto=format&fit=crop'); background-size: cover; background-attachment: fixed; background-position: center; padding: 20px; display: flex; justify-content: center; align-items: flex-start; box-sizing: border-box; }
-        .container { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); max-width: 500px; width: 100%; margin: 20px auto; padding: 30px; border-radius: 15px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
-        .header { text-align: center; margin-bottom: 20px; }
-        .logo-img { width: 100px; margin-bottom: 10px; }
-        h1 { text-align: center; color: #1b5e20; margin: 10px 0; font-size: 24px; }
-        .user-id { font-size: 14px; color: #666; font-weight: 600; background: #e8f5e9; padding: 4px 10px; border-radius: 20px; display: inline-block; margin-top: 5px; }
-        h2 { color: #2e7d32; font-size: 18px; border-bottom: 2px solid #e0e0e0; padding-bottom: 5px; margin-top: 25px; }
-        .card { background: #f9f9f9; padding: 15px; margin-bottom: 15px; border-left: 4px solid #2e7d32; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); font-size: 14px; }
-        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-family: 'Poppins', sans-serif; background: #f9f9f9; }
-        input:focus, select:focus { outline: none; border-color: #2e7d32; background: #fff; }
-        button { width: 100%; padding: 12px; background-color: #2e7d32; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 10px; transition: 0.3s; }
-        button:hover { background-color: #1b5e20; transform: translateY(-2px); }
-        .logout-btn { background-color: #dc3545; margin-top: 30px; }
-        .logout-btn:hover { background-color: #c82333; }
-        #message { text-align: center; margin-top: 15px; font-weight: 500; color: #2e7d32; font-size: 14px; }
+        body { font-family: sans-serif; background: #f4f4f4; margin: 0; padding: 20px; }
+        .box { background: white; padding: 20px; border-radius: 10px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        h2 { margin-top: 0; color: #2e7d32; }
+        input, select { width: 100%; padding: 10px; margin: 5px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        button { padding: 10px 15px; background: #2e7d32; color: white; border: none; border-radius: 5px; cursor: pointer; margin-top: 5px; }
+        button.red { background: #d32f2f; }
+        button.blue { background: #1976d2; }
+        .item { border-left: 4px solid #2e7d32; padding-left: 10px; margin-bottom: 10px; background: #fafafa; padding: 10px; }
+        .logout { background: #d32f2f; width: 100%; margin-top: 20px; }
+        .hidden { display: none; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <div class="header">
-        <!-- FIXED: Added / to logo path to ensure it loads from public folder -->
-        <img src="/logo.jpg" alt="AgriBridge Logo" class="logo-img">
-        <h1 id="welcome-title">Loading...</h1>
-        <div class="user-id" id="user-id-display" style="display: none;">ID: Loading...</div>
-    </div>
-    
-    <!-- SUPPLIER SECTION -->
-    <div id="supplier-section" style="display: none;">
-        <h2>Post a New Item</h2>
-        <form id="post-item-form">
-            <input type="text" id="itemType" placeholder="Item Type (e.g. Teff, Maize)" required>
-            <input type="number" id="price" placeholder="Price per Quintal (ETB)" required>
-            <input type="text" id="grade" placeholder="Grade (e.g. Grade A)" required>
-            
-            <select id="localArea" required>
-                <option value="" disabled selected>Select Origin Location</option>
-                <option value="ADM">Adama</option>
-                <option value="KOB">Kombolcha</option>
-                <option value="WOY">Wolayta</option>
-                <option value="BAH">Bahir Dar</option>
-                <option value="LEK">Lekemt</option>
-                <option value="AAB">Addis Ababa</option>
-                <option value="SHA">Shashemene</option>
-                <option value="HAW">Hawassa</option>
-                <option value="GON">Gonder</option>
-                <option value="JAW">Jawi - Metelel</option>
-                <option value="HUM">Himera</option>
-            </select>
-            
-            <button type="submit">Submit for Admin Approval</button>
-        </form>
-    </div>
+<div class="box">
+    <h2>Welcome, <span id="roleDisplay"></span> (<span id="idDisplay"></span>)</h2>
+    <button class="logout" onclick="localStorage.clear(); window.location.href='index.html';">Logout</button>
+</div>
 
-    <!-- BUYER SECTION -->
-    <div id="buyer-section" style="display: none;">
-        <h2>Available Approved Items</h2>
-        <div id="items-list">Loading items...</div>
-        
-        <h2 style="margin-top:30px;">Make an Offer</h2>
-        <form id="offer-form">
-            <input type="number" id="offerItemId" placeholder="Item ID (from list above)" required>
-            <input type="number" id="offeredPrice" placeholder="Your Offered Price (ETB)" required>
-            <button type="submit">Send Offer (Requires 10% Guarantee)</button>
-        </form>
-    </div>
+<!-- ADMIN -->
+<div id="adminView" class="box hidden">
+    <h2>Admin Control Panel</h2>
+    <h3>Pending Users</h3>
+    <div id="pendingUsers"></div>
+    <h3>Pending Posts</h3>
+    <div id="pendingPosts"></div>
+</div>
 
-    <button class="logout-btn" onclick="logout()">Logout</button>
-    <div id="message"></div>
+<!-- SELLER -->
+<div id="sellerView" class="box hidden">
+    <h2>Post New Item</h2>
+    <form id="postForm">
+        <input type="text" id="product" placeholder="Product (e.g. Teff)" required>
+        <input type="text" id="grade" placeholder="Grade (e.g. A)" required>
+        <input type="number" id="price" placeholder="Price per kg (ETB)" required>
+        <input type="number" id="stock" placeholder="Stock (kg)" required>
+        <button type="submit">Post</button>
+    </form>
+</div>
+
+<!-- BUYER -->
+<div id="buyerView" class="box hidden">
+    <h2>Available Items</h2>
+    <div id="buyerItems"></div>
+    <h2>Request Deal</h2>
+    <form id="dealForm">
+        <select id="dealItemId" required></select>
+        <input type="number" id="dealQty" placeholder="Quantity (kg)" required>
+        <input type="number" id="dealPrice" placeholder="Offered Price (ETB/kg)" required>
+        <button type="submit">Send Deal Request</button>
+    </form>
+</div>
+
+<!-- DEAL ROOM (All Roles) -->
+<div class="box">
+    <h2>My Deal Room</h2>
+    <div id="dealList">Loading...</div>
 </div>
 
 <script>
-    // FIXED: Using relative path so it works on localhost and Render without changing code
-    const API_BASE = "/api"; 
-    
+    // NOTE: Change to "https://agri-marketplace-s6or.onrender.com/api" if testing locally
+    const API = "/api";
     const token = localStorage.getItem('token');
-    const rawRole = localStorage.getItem('role');
-    const registrationId = localStorage.getItem('registrationId') || localStorage.getItem('userId');
-
-    // Security check
-    if (!token) {
-        window.location.href = 'index.html';
-    }
-
-    const isBuyer = (rawRole === 'BUYER' || rawRole === 'B');
-    const isSupplier = (rawRole === 'SUPPLIER' || rawRole === 'S');
-
-    const displayRoleName = isBuyer ? 'Buyer' : (isSupplier ? 'Supplier' : rawRole);
-    document.getElementById('welcome-title').innerText = `Welcome, ${displayRoleName}`;
+    const role = localStorage.getItem('role');
+    const codedId = localStorage.getItem('codedId');
     
-    if (registrationId && registrationId !== 'null' && registrationId !== 'undefined') {
-        document.getElementById('user-id-display').innerText = `ID: ${registrationId}`;
-        document.getElementById('user-id-display').style.display = 'inline-block';
-    }
+    if(!token) window.location.href = 'index.html';
+    
+    document.getElementById('roleDisplay').innerText = role.toUpperCase();
+    document.getElementById('idDisplay').innerText = codedId || 'Pending';
 
-    if (isSupplier) {
-        document.getElementById('supplier-section').style.display = 'block';
-    } else if (isBuyer) {
-        document.getElementById('buyer-section').style.display = 'block';
-        loadItems();
-    }
+    const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
+    
+    // Show correct view
+    if(role === 'admin') document.getElementById('adminView').classList.remove('hidden');
+    if(role === 'seller') document.getElementById('sellerView').classList.remove('hidden');
+    if(role === 'buyer') document.getElementById('buyerView').classList.remove('hidden');
 
-    function logout() {
-        localStorage.clear(); // Clears all stored data cleanly
-        window.location.href = 'index.html';
-    }
+    // ================= ADMIN LOGIC =================
+    if(role === 'admin') {
+        fetch(`${API}/admin/users/pending`, { headers }).then(r=>r.json()).then(d => {
+            document.getElementById('pendingUsers').innerHTML = d.data.map(u => `
+                <div class="item">
+                    <b>${u.fullName}</b> (${u.role})<br>${u.phone}<br>
+                    <button onclick="verifyUser('${u.id}')">Verify</button>
+                </div>
+            `).join('') || "None";
+        });
 
-    // --- SUPPLIER LOGIC ---
-    const postItemForm = document.getElementById('post-item-form');
-    if (postItemForm) {
-        postItemForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const msg = document.getElementById('message');
-            msg.style.color = '#1976d2';
-            msg.innerText = "Posting item...";
-
-            const bodyData = {
-                itemType: document.getElementById('itemType').value,
-                price: document.getElementById('price').value,
-                grade: document.getElementById('grade').value,
-                localArea: document.getElementById('localArea').value
-            };
-
-            try {
-                const res = await fetch(`${API_BASE}/items`, {
-                    method: 'POST',
-                    headers: { 
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
-                    body: JSON.stringify(bodyData)
-                });
-                const data = await res.json();
-                
-                if (res.ok) {
-                    msg.style.color = '#2e7d32';
-                    msg.innerText = "Item posted! Waiting for Admin approval.";
-                    postItemForm.reset();
-                } else {
-                    msg.style.color = 'red';
-                    // FIXED: Checks for both 'error' and 'message' from backend
-                    msg.innerText = data.error || data.message || "Failed to post item.";
-                }
-            } catch (err) {
-                msg.style.color = 'red';
-                msg.innerText = "Network error.";
-            }
+        fetch(`${API}/admin/posts/pending`, { headers }).then(r=>r.json()).then(d => {
+            document.getElementById('pendingPosts').innerHTML = d.data.map(p => `
+                <div class="item">
+                    <b>${p.product}</b> - ${p.price} ETB<br>By: ${p.seller.codedId}<br>
+                    <button class="blue" onclick="approvePost('${p.id}')">Approve</button>
+                </div>
+            `).join('') || "None";
         });
     }
 
-    // --- BUYER LOGIC ---
-    async function loadItems() {
-        const list = document.getElementById('items-list');
-        try {
-            const res = await fetch(`${API_BASE}/items`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            const items = await res.json();
-            
-            if (items.length === 0) {
-                list.innerHTML = "<p style='font-size:14px; color:#666;'>No approved items available right now.</p>";
+    window.verifyUser = (id) => fetch(`${API}/admin/users/${id}/verify`, {method:'POST', headers}).then(()=>location.reload());
+    window.approvePost = (id) => fetch(`${API}/admin/posts/${id}/approve`, {method:'POST', headers}).then(()=>location.reload());
+
+    // ================= SELLER LOGIC =================
+    if(role === 'seller') {
+        document.getElementById('postForm').onsubmit = (e) => {
+            e.preventDefault();
+            fetch(`${API}/posts`, {
+                method: 'POST', headers,
+                body: JSON.stringify({
+                    product: document.getElementById('product').value,
+                    grade: document.getElementById('grade').value,
+                    price: Number(document.getElementById('price').value),
+                    onHandStock: Number(document.getElementById('stock').value),
+                    pricingModel: 'todays_price',
+                    location: 'Adama'
+                })
+            }).then(()=>{ alert('Posted! Waiting for Admin Approval.'); location.reload(); });
+        };
+    }
+
+    // ================= BUYER LOGIC =================
+    if(role === 'buyer') {
+        fetch(`${API}/posts`, { headers }).then(r=>r.json()).then(d => {
+            if(!d.data || d.data.length === 0) {
+                document.getElementById('buyerItems').innerHTML = "No approved items.";
                 return;
             }
-
-            list.innerHTML = items.map(item => `
-                <div class="card">
-                    <strong>ID: ${item.id}</strong> | <span style="color:#1b5e20; font-weight:600;">${item.itemType}</span><br>
-                    Price: ${item.price} ETB | Grade: ${item.grade}<br>
-                    Location: ${item.localArea}
+            document.getElementById('buyerItems').innerHTML = d.data.map(p => `
+                <div class="item">
+                    <b>${p.product}</b> - ${p.price} ETB/kg<br>Stock: ${p.onHandStock}kg | Seller: ${p.seller.codedId}
                 </div>
             `).join('');
-        } catch (err) {
-            list.innerHTML = "<p style='color:red;'>Failed to load items.</p>";
-        }
-    }
-
-    const offerForm = document.getElementById('offer-form');
-    if (offerForm) {
-        offerForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const msg = document.getElementById('message');
-            msg.style.color = '#1976d2';
-            msg.innerText = "Sending offer...";
-
-            const bodyData = {
-                itemId: document.getElementById('offerItemId').value,
-                offeredPrice: document.getElementById('offeredPrice').value
-            };
-
-            try {
-                const res = await fetch(`${API_BASE}/deals/offer`, {
-                    method: 'POST',
-                    headers: { 
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
-                    body: JSON.stringify(bodyData)
-                });
-                const data = await res.json();
-                
-                if (res.ok) {
-                    msg.style.color = '#2e7d32';
-                    msg.innerText = "Offer sent successfully!";
-                    offerForm.reset();
-                } else {
-                    msg.style.color = 'red';
-                    msg.innerText = data.error || data.message || "Failed to send offer.";
-                }
-            } catch (err) {
-                msg.style.color = 'red';
-                msg.innerText = "Network error.";
-            }
+            document.getElementById('dealItemId').innerHTML = d.data.map(p => `<option value="${p.id}">${p.product} (${p.price} ETB)</option>`).join('');
         });
+
+        document.getElementById('dealForm').onsubmit = (e) => {
+            e.preventDefault();
+            fetch(`${API}/deals`, {
+                method: 'POST', headers,
+                body: JSON.stringify({
+                    postId: document.getElementById('dealItemId').value,
+                    quantity: Number(document.getElementById('dealQty').value),
+                    offeredPrice: Number(document.getElementById('dealPrice').value),
+                    timeframe: '5 days'
+                })
+            }).then(r => r.json()).then(d => {
+                if(d.ok) alert(`Deal Requested! Escrow needed: ${d.data.escrowAmount} ETB`);
+                else alert(d.error?.message || "Error");
+                location.reload();
+            });
+        };
     }
+
+    // ================= DEAL ROOM (All roles) =================
+    fetch(`${API}/deals/my`, { headers }).then(r=>r.json()).then(d => {
+        const list = document.getElementById('dealList');
+        if(!d.data || d.data.length === 0) { list.innerHTML = "No active deals."; return; }
+        
+        list.innerHTML = d.data.map(deal => {
+            let btns = "";
+            if(role === 'buyer' && deal.dealState === 'requested') {
+                btns = `<button onclick="payEscrow('${deal.id}')">Pay Escrow</button>`;
+            } else if(role === 'seller' && deal.dealState === 'escrow_paid') {
+                btns = `<button onclick="acceptDeal('${deal.id}')">Accept</button>`;
+            } else if(deal.dealState === 'seller_accepted') {
+                btns = `<button class="blue" onclick="confirmDeal('${deal.id}')">Confirm & Lock</button>`;
+            }
+            
+            return `
+            <div class="item">
+                <b>Deal:</b> ${deal.dealState.toUpperCase()}<br>
+                Qty: ${deal.quantity}kg | Total: ${deal.dealValue} ETB<br>
+                ${btns}
+            </div>`;
+        }).join('');
+    });
+
+    window.payEscrow = (id) => {
+        const fd = new FormData();
+        fd.append('depositReference', 'REF123');
+        fd.append('proof', new Blob(['fake'], {type:'image/jpeg'}), 'p.jpg');
+        fetch(`${API}/deals/${id}/escrow/mark-paid`, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` }, body: fd })
+            .then(()=>{ alert('Escrow marked paid!'); location.reload(); });
+    };
+    
+    window.acceptDeal = (id) => fetch(`${API}/deals/${id}/accept`, {method:'POST', headers}).then(()=>location.reload());
+    window.confirmDeal = (id) => fetch(`${API}/deals/${id}/confirm`, {method:'POST', headers}).then(()=>location.reload());
 </script>
 </body>
 </html>
