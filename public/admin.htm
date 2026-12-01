@@ -3,60 +3,101 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard - AgriBridge</title>
+    <title>Registration</title>
     <style>
-        body { font-family: sans-serif; background: #fff3e0; margin: 0; padding: 20px; }
-        .box { background: white; padding: 20px; border-radius: 10px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border-top: 4px solid #b71c1c; }
-        h2 { margin-top: 0; color: #b71c1c; }
-        .item { border-left: 4px solid #1976d2; padding-left: 10px; margin-bottom: 10px; background: #fafafa; padding: 10px; }
-        button { background: #1976d2; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; margin-top: 5px; }
-        .logout { background: #b71c1c; width: 100%; padding: 12px; font-size: 16px; margin-bottom: 20px; }
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; }
+        .container { max-width: 400px; margin: auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        .row { display: flex; gap: 10px; }
+        .row select { flex: 1; }
+        .row input { flex: 2; }
+        button { width: 100%; padding: 12px; background-color: #1a5e20; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        button:hover { background-color: #144a19; }
+        .error-msg { color: red; text-align: center; margin-top: 15px; font-weight: bold; font-size: 14px; }
+        .login-link { display: block; text-align: center; margin-top: 20px; color: #0056b3; text-decoration: none; font-size: 14px;}
     </style>
 </head>
 <body>
-    <div class="box">
-        <h2>Admin Control Panel</h2>
-        <button class="logout" onclick="localStorage.clear(); window.location.href='admin-login.html';">Secure Logout</button>
-        
-        <h3>Pending Users</h3>
-        <div id="pendingUsers">Loading...</div>
-        
-        <h3>Pending Posts</h3>
-        <div id="pendingPosts">Loading...</div>
-    </div>
+
+<div class="container">
+    <form id="registerForm">
+        <!-- Name -->
+        <input type="text" name="name" placeholder="Meng" required>
+
+        <!-- Trade License -->
+        <input type="text" name="tradeLicense" placeholder="Trade License Number" required>
+
+        <!-- TIN Number: Enforcing exact 10 digits in HTML -->
+        <input 
+            type="text" 
+            name="tinNumber" 
+            placeholder="TIN (10 digits)" 
+            pattern="\d{10}" 
+            minlength="10"
+            maxlength="10"
+            title="TIN must be exactly 10 digits."
+            required 
+        >
+
+        <!-- Role and City -->
+        <div class="row">
+            <select name="role" required>
+                <option value="Buyer">Buyer</option>
+                <option value="Seller">Seller</option>
+            </select>
+            <input type="text" name="city" placeholder="Adama" required>
+        </div>
+
+        <!-- Phone -->
+        <input type="text" name="phone" placeholder="+25191131415" required>
+
+        <!-- Password -->
+        <input type="password" name="password" placeholder="Password" required>
+
+        <!-- Submit -->
+        <button type="submit">Register</button>
+        <div id="errorMessage" class="error-msg"></div>
+    </form>
+
+    <a href="/admin-login.html" class="login-link">Already have an account? Login here.</a>
+</div>
 
 <script>
-    const token = localStorage.getItem('token');
-    const role = localStorage.getItem('role');
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        e.preventDefault(); // Stop normal form submission
+        const errorDiv = document.getElementById('errorMessage');
+        errorDiv.innerText = ''; // Clear old errors
 
-    if (!token || role !== 'admin') window.location.href = 'admin-login.html';
+        // Collect form data
+        const formData = new FormData(e.target);
+        const data = Object.fromEntries(formData.entries());
 
-    const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
+        try {
+            // Send data to backend API
+            const response = await fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
 
-    fetch('/api/admin/users/pending', { headers }).then(r => r.json()).then(d => {
-        document.getElementById('pendingUsers').innerHTML = d.data.map(u => `
-            <div class="item">
-                <b>${u.fullName}</b> (${u.role})<br>Phone: ${u.phone}<br>License: ${u.tradeLicenseNo}
-                <button onclick="verifyUser('${u.id}')">Verify & Assign ID</button>
-            </div>
-        `).join('') || "No pending users.";
+            const result = await response.json();
+
+            if (!response.ok) {
+                // Display the exact error from the backend (e.g., "TIN must be exactly 10 digits")
+                errorDiv.innerText = result.error || "Registration failed.";
+                return;
+            }
+
+            // Success!
+            alert("Registration successful!");
+            window.location.href = '/admin-login.html'; // Redirect to login page
+
+        } catch (error) {
+            console.error("Error:", error);
+            errorDiv.innerText = "Network error. Please try again.";
+        }
     });
-
-    fetch('/api/admin/posts/pending', { headers }).then(r => r.json()).then(d => {
-        document.getElementById('pendingPosts').innerHTML = d.data.map(p => `
-            <div class="item">
-                <b>${p.product}</b> (${p.grade}) - ${p.price} ETB/kg<br>By: ${p.seller.codedId} (${p.seller.fullName})
-                <button onclick="approvePost('${p.id}')">Approve Post</button>
-            </div>
-        `).join('') || "No pending posts.";
-    });
-
-    window.verifyUser = (id) => {
-        fetch(`/api/admin/users/${id}/verify`, { method: 'POST', headers }).then(() => window.location.reload());
-    };
-    window.approvePost = (id) => {
-        fetch(`/api/admin/posts/${id}/approve`, { method: 'POST', headers }).then(() => window.location.reload());
-    };
 </script>
+
 </body>
 </html>
