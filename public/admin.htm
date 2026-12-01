@@ -3,101 +3,101 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registration</title>
+    <title>Admin Dashboard</title>
     <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; }
-        .container { max-width: 400px; margin: auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
-        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
-        .row { display: flex; gap: 10px; }
-        .row select { flex: 1; }
-        .row input { flex: 2; }
-        button { width: 100%; padding: 12px; background-color: #1a5e20; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; margin-top: 10px; }
-        button:hover { background-color: #144a19; }
-        .error-msg { color: red; text-align: center; margin-top: 15px; font-weight: bold; font-size: 14px; }
-        .login-link { display: block; text-align: center; margin-top: 20px; color: #0056b3; text-decoration: none; font-size: 14px;}
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; margin: 0; }
+        .header { display: flex; justify-content: space-between; align-items: center; background: #1a5e20; color: white; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; }
+        .header h1 { margin: 0; font-size: 20px; }
+        .logout-btn { background: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 14px;}
+        .logout-btn:hover { background: #c82333; }
+        .container { max-width: 1000px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f9fa; color: #333; font-weight: bold; }
+        tr:hover { background-color: #f1f1f1; }
+        .role-badge { padding: 5px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; color: white; }
+        .role-Buyer { background-color: #007bff; }
+        .role-Seller { background-color: #28a745; }
+        .loading { text-align: center; font-size: 18px; color: #555; margin-top: 20px; }
+        .error { color: red; text-align: center; margin-top: 20px; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <form id="registerForm">
-        <!-- Name -->
-        <input type="text" name="name" placeholder="Meng" required>
+    <div class="header">
+        <h1>Admin Dashboard - Registered Users</h1>
+        <a href="/admin-login.html" class="logout-btn">Logout</a>
+    </div>
 
-        <!-- Trade License -->
-        <input type="text" name="tradeLicense" placeholder="Trade License Number" required>
+    <div class="container">
+        <div id="loadingMessage" class="loading">Loading users...</div>
+        <div id="errorMessage" class="error"></div>
+        
+        <table id="usersTable" style="display: none;">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Trade License</th>
+                    <th>TIN (10 Digits)</th>
+                    <th>Role</th>
+                    <th>City</th>
+                    <th>Phone</th>
+                </tr>
+            </thead>
+            <tbody id="usersBody">
+                <!-- User data will be inserted here by JavaScript -->
+            </tbody>
+        </table>
+    </div>
 
-        <!-- TIN Number: Enforcing exact 10 digits in HTML -->
-        <input 
-            type="text" 
-            name="tinNumber" 
-            placeholder="TIN (10 digits)" 
-            pattern="\d{10}" 
-            minlength="10"
-            maxlength="10"
-            title="TIN must be exactly 10 digits."
-            required 
-        >
+    <script>
+        // Fetch users when the page loads
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                // Call the backend API to get all users
+                const response = await fetch('/api/admin/users');
+                
+                if (!response.ok) {
+                    throw new Error('Failed to fetch users. Make sure you are logged in.');
+                }
 
-        <!-- Role and City -->
-        <div class="row">
-            <select name="role" required>
-                <option value="Buyer">Buyer</option>
-                <option value="Seller">Seller</option>
-            </select>
-            <input type="text" name="city" placeholder="Adama" required>
-        </div>
+                const users = await response.json();
+                
+                const loadingMessage = document.getElementById('loadingMessage');
+                const table = document.getElementById('usersTable');
+                const tbody = document.getElementById('usersBody');
 
-        <!-- Phone -->
-        <input type="text" name="phone" placeholder="+25191131415" required>
+                // Hide loading, show table
+                loadingMessage.style.display = 'none';
+                table.style.display = 'table';
 
-        <!-- Password -->
-        <input type="password" name="password" placeholder="Password" required>
+                if (users.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No users registered yet.</td></tr>';
+                    return;
+                }
 
-        <!-- Submit -->
-        <button type="submit">Register</button>
-        <div id="errorMessage" class="error-msg"></div>
-    </form>
+                // Loop through users and create table rows
+                users.forEach(user => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${user.id}</td>
+                        <td>${user.name}</td>
+                        <td>${user.tradeLicense}</td>
+                        <td><strong>${user.tinNumber}</strong></td>
+                        <td><span class="role-badge role-${user.role}">${user.role}</span></td>
+                        <td>${user.city}</td>
+                        <td>${user.phone}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
 
-    <a href="/admin-login.html" class="login-link">Already have an account? Login here.</a>
-</div>
-
-<script>
-    document.getElementById('registerForm').addEventListener('submit', async (e) => {
-        e.preventDefault(); // Stop normal form submission
-        const errorDiv = document.getElementById('errorMessage');
-        errorDiv.innerText = ''; // Clear old errors
-
-        // Collect form data
-        const formData = new FormData(e.target);
-        const data = Object.fromEntries(formData.entries());
-
-        try {
-            // Send data to backend API
-            const response = await fetch('/api/register', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data)
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                // Display the exact error from the backend (e.g., "TIN must be exactly 10 digits")
-                errorDiv.innerText = result.error || "Registration failed.";
-                return;
+            } catch (error) {
+                document.getElementById('loadingMessage').style.display = 'none';
+                document.getElementById('errorMessage').innerText = error.message;
             }
-
-            // Success!
-            alert("Registration successful!");
-            window.location.href = '/admin-login.html'; // Redirect to login page
-
-        } catch (error) {
-            console.error("Error:", error);
-            errorDiv.innerText = "Network error. Please try again.";
-        }
-    });
-</script>
+        });
+    </script>
 
 </body>
 </html>
