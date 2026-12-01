@@ -13,7 +13,7 @@
         .container { max-width: 1000px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; margin-top: 20px; }
         th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
-        th { background-color: #f8f9fa; color: #333; font-weight: bold; }
+        th { background-color: #f8f9fa; color: #333; }
         tr:hover { background-color: #f1f1f1; }
         .role-badge { padding: 5px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; color: white; }
         .role-Buyer { background-color: #007bff; }
@@ -26,7 +26,7 @@
 
     <div class="header">
         <h1>Admin Dashboard - Registered Users</h1>
-        <a href="/admin-login.html" class="logout-btn">Logout</a>
+        <button onclick="logout()" class="logout-btn">Logout</button>
     </div>
 
     <div class="container">
@@ -45,39 +45,51 @@
                     <th>Phone</th>
                 </tr>
             </thead>
-            <tbody id="usersBody">
-                <!-- User data will be inserted here by JavaScript -->
-            </tbody>
+            <tbody id="usersBody"></tbody>
         </table>
     </div>
 
     <script>
-        // Fetch users when the page loads
+        // 1. Check for token immediately. If none, kick to login.
+        const token = localStorage.getItem('adminToken');
+        if (!token) {
+            window.location.href = '/admin-login.html';
+        }
+
+        // 2. Logout function
+        function logout() {
+            localStorage.removeItem('adminToken');
+            window.location.href = '/admin-login.html';
+        }
+
+        // 3. Fetch Data with Token
         document.addEventListener('DOMContentLoaded', async () => {
             try {
-                // Call the backend API to get all users
-                const response = await fetch('/api/admin/users');
+                const response = await fetch('/api/admin/users', {
+                    headers: {
+                        'Authorization': `Bearer ${token}` // Send the token to backend
+                    }
+                });
                 
-                if (!response.ok) {
-                    throw new Error('Failed to fetch users. Make sure you are logged in.');
+                if (response.status === 401) {
+                    // Token expired or invalid
+                    logout(); 
+                    return;
                 }
+
+                if (!response.ok) throw new Error('Failed to fetch data.');
 
                 const users = await response.json();
                 
-                const loadingMessage = document.getElementById('loadingMessage');
-                const table = document.getElementById('usersTable');
+                document.getElementById('loadingMessage').style.display = 'none';
+                document.getElementById('usersTable').style.display = 'table';
                 const tbody = document.getElementById('usersBody');
-
-                // Hide loading, show table
-                loadingMessage.style.display = 'none';
-                table.style.display = 'table';
 
                 if (users.length === 0) {
                     tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No users registered yet.</td></tr>';
                     return;
                 }
 
-                // Loop through users and create table rows
                 users.forEach(user => {
                     const row = document.createElement('tr');
                     row.innerHTML = `
@@ -98,6 +110,5 @@
             }
         });
     </script>
-
 </body>
 </html>
