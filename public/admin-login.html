@@ -1,64 +1,68 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Portal - AgriBridge</title>
+    <title>Admin Login</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
-        body { font-family: 'Poppins', sans-serif; margin: 0; height: 100vh; display: flex; justify-content: center; align-items: center; background: #1a1a1a; background-size: cover; }
-        .card { background: rgba(255, 255, 255, 0.95); padding: 30px; border-radius: 15px; width: 340px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); text-align: center; }
-        h2 { color: #b71c1c; margin-top: 0; margin-bottom: 20px; }
-        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-family: 'Poppins', sans-serif; background: #f9f9f9; }
-        button { width: 100%; padding: 12px; background: #b71c1c; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 15px; }
-        button:hover { background: #7f0000; }
-        #msg { text-align: center; color: red; margin-top: 10px; font-weight: 500; font-size: 14px; }
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; display: flex; justify-content: center; align-items: center; height: 90vh; margin: 0; }
+        .container { max-width: 350px; width: 100%; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #333; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background-color: #0056b3; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        button:hover { background-color: #004494; }
+        .error-msg { color: red; text-align: center; margin-top: 15px; font-weight: bold; font-size: 14px; }
+        .back-link { display: block; text-align: center; margin-top: 20px; color: #1a5e20; text-decoration: none; font-size: 14px;}
     </style>
 </head>
 <body>
-<div class="card">
-    <h2>Admin Portal</h2>
-    <div id="msg"></div>
-    <form id="adminForm">
-        <input type="text" id="phone" placeholder="Admin Phone" required>
-        <input type="password" id="password" placeholder="Password" required>
-        <button type="submit">Secure Login</button>
+
+<div class="container">
+    <h2>Admin Login</h2>
+    <form id="loginForm">
+        <!-- Use Phone Number for login as it is unique in your schema -->
+        <input type="text" name="phone" placeholder="Phone Number" required>
+        <input type="password" name="password" placeholder="Password" required>
+        <button type="submit">Login</button>
+        <div id="errorMessage" class="error-msg"></div>
     </form>
+    <a href="/" class="back-link">Back to Registration</a>
 </div>
+
 <script>
-    document.getElementById('adminForm').onsubmit = async (e) => {
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const msg = document.getElementById('msg');
-        msg.innerText = "Authenticating...";
-        
+        const errorDiv = document.getElementById('errorMessage');
+        errorDiv.innerText = ''; 
+
+        const formData = new FormData(e.target);
+        const data = Object.fromEntries(formData.entries());
+
         try {
-            const res = await fetch('/api/auth/login', {
+            const response = await fetch('/api/admin/login', {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({
-                    phone: document.getElementById('phone').value,
-                    password: document.getElementById('password').value
-                })
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
             });
-            const data = await res.json();
-            
-            if (res.ok) {
-                if (data.data.user.role === 'admin') {
-                    localStorage.setItem('token', data.data.token);
-                    localStorage.setItem('role', 'admin');
-                    localStorage.setItem('codedId', data.data.user.codedId);
-                    window.location.href = 'admin.html'; // Redirect to Admin Dashboard
-                } else {
-                    msg.innerText = "Access Denied: You are not an Admin.";
-                }
-            } else {
-                msg.innerText = data.error?.message || "Login failed";
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                errorDiv.innerText = result.error || "Login failed.";
+                return;
             }
-        } catch (err) {
-            msg.innerText = "Server error.";
+
+            // Save the token to the browser's local storage
+            localStorage.setItem('adminToken', result.token);
+            
+            // Redirect to admin dashboard
+            window.location.href = '/admin.html';
+
+        } catch (error) {
+            errorDiv.innerText = "Network error. Please try again.";
         }
-    };
+    });
 </script>
+
 </body>
 </html>
