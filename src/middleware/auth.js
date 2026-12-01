@@ -1,26 +1,21 @@
-import jwt from 'jsonwebtoken';
+const jwt = require('jsonwebtoken');
+const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_fallback_key';
 
-export function auth(req, res, next) {
-  const token = req.headers.authorization?.split(' ')[1];
-  if (!token) return res.status(401).json({ ok: false, error: 'No token' });
-  try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET || 'secret123');
-    next();
-  } catch (err) {
-    res.status(401).json({ ok: false, error: 'Invalid token' });
-  }
-}
+module.exports = (req, res, next) => {
+    // Look for token in the header
+    const authHeader = req.headers.authorization;
+    
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ error: "Access denied. Please log in." });
+    }
 
-export function requireRole(role) {
-  return (req, res, next) => {
-    if (req.user.role !== role) return res.status(403).json({ ok: false, error: 'Forbidden' });
-    next();
-  };
-}
+    const token = authHeader.split(' ')[1];
 
-export function requireVerified(req, res, next) {
-  if (req.user.status !== 'verified' && req.user.role !== 'admin') {
-    return res.status(403).json({ ok: false, error: 'Account pending Admin approval' });
-  }
-  next();
-}
+    try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+        req.user = decoded; // Attach user data to the request
+        next(); // Move to the next function (getUsers)
+    } catch (error) {
+        res.status(401).json({ error: "Invalid or expired token. Please log in again." });
+    }
+};
