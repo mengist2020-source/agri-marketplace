@@ -57,6 +57,30 @@ app.use((err, req, res, next) => {
   console.error(err);
   res.status(500).json({ ok: false, error: 'Server Error' });
 });
+// FORCE ADMIN CREATION ON STARTUP
+import bcrypt from 'bcryptjs';
+import { prisma } from './db.js';
 
+async function createAdmin() {
+  try {
+    const existing = await prisma.user.findUnique({ where: { phone: '+251912139760' } });
+    if (!existing) {
+      const passwordHash = await bcrypt.hash('Password123!', 12);
+      await prisma.user.create({
+        data: {
+          codedId: 'A-001', role: 'admin', fullName: 'Admin User', phone: '+251912139760',
+          passwordHash, tradeLicenseNo: 'ADMIN', tradeLicenseFile: 'x', tinNo: 'ADMIN', tinFile: 'x',
+          location: 'Adama', status: 'verified'
+        }
+      });
+      console.log('✅ Admin Account Force-Created on Startup!');
+    } else {
+      console.log('ℹ️ Admin Account already exists.');
+    }
+  } catch (err) {
+    console.log('Error creating admin on startup:', err.message);
+  }
+}
+createAdmin();
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`🚀 Secure Server on port ${PORT}`));
