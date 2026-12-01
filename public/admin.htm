@@ -1,1 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - AgriBridge</title>
+    <style>
+        body { font-family: sans-serif; background: #fff3e0; margin: 0; padding: 20px; }
+        .box { background: white; padding: 20px; border-radius: 10px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border-top: 4px solid #b71c1c; }
+        h2 { margin-top: 0; color: #b71c1c; }
+        .item { border-left: 4px solid #1976d2; padding-left: 10px; margin-bottom: 10px; background: #fafafa; padding: 10px; }
+        button { background: #1976d2; color: white; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; margin-top: 5px; }
+        .logout { background: #b71c1c; width: 100%; padding: 12px; font-size: 16px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>Admin Control Panel</h2>
+        <button class="logout" onclick="localStorage.clear(); window.location.href='admin-login.html';">Secure Logout</button>
+        
+        <h3>Pending Users</h3>
+        <div id="pendingUsers">Loading...</div>
+        
+        <h3>Pending Posts</h3>
+        <div id="pendingPosts">Loading...</div>
+    </div>
 
+<script>
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('role');
+
+    if (!token || role !== 'admin') window.location.href = 'admin-login.html';
+
+    const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
+
+    fetch('/api/admin/users/pending', { headers }).then(r => r.json()).then(d => {
+        document.getElementById('pendingUsers').innerHTML = d.data.map(u => `
+            <div class="item">
+                <b>${u.fullName}</b> (${u.role})<br>Phone: ${u.phone}<br>License: ${u.tradeLicenseNo}
+                <button onclick="verifyUser('${u.id}')">Verify & Assign ID</button>
+            </div>
+        `).join('') || "No pending users.";
+    });
+
+    fetch('/api/admin/posts/pending', { headers }).then(r => r.json()).then(d => {
+        document.getElementById('pendingPosts').innerHTML = d.data.map(p => `
+            <div class="item">
+                <b>${p.product}</b> (${p.grade}) - ${p.price} ETB/kg<br>By: ${p.seller.codedId} (${p.seller.fullName})
+                <button onclick="approvePost('${p.id}')">Approve Post</button>
+            </div>
+        `).join('') || "No pending posts.";
+    });
+
+    window.verifyUser = (id) => {
+        fetch(`/api/admin/users/${id}/verify`, { method: 'POST', headers }).then(() => window.location.reload());
+    };
+    window.approvePost = (id) => {
+        fetch(`/api/admin/posts/${id}/approve`, { method: 'POST', headers }).then(() => window.location.reload());
+    };
+</script>
+</body>
+</html>
