@@ -39,7 +39,7 @@ enum DealState {
 
 model User {
   id               String   @id @default(uuid())
-  codedId          String   @unique
+  codedId          String   @unique @default("PENDING")
   role             Role
   fullName         String
   phone            String   @unique
