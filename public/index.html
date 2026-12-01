@@ -3,129 +3,101 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AgriBridge - Login</title>
+    <title>Registration</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
-        body { font-family: 'Poppins', sans-serif; margin: 0; height: 100vh; display: flex; justify-content: center; align-items: center; background: linear-gradient(135deg, rgba(20, 60, 30, 0.8), rgba(10, 30, 15, 0.9)), url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?q=80&w=2070&auto=format&fit=crop'); background-size: cover; background-position: center; }
-        .container { background: rgba(255, 255, 255, 0.95); padding: 30px; border-radius: 15px; width: 340px; text-align: center; max-height: 90vh; overflow-y: auto; }
-        .logo-img { width: 100px; margin-bottom: 10px; border-radius: 10px; }
-        h2 { color: #1b5e20; margin-bottom: 20px; font-weight: 600; }
-        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-family: 'Poppins', sans-serif; background: #f9f9f9; }
-        input[type="file"] { padding: 8px; font-size: 12px; }
-        button { width: 100%; padding: 12px; background-color: #2e7d32; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 15px; }
-        button:hover { background-color: #1b5e20; }
-        .toggle-link { display: block; margin-top: 20px; color: #1976d2; cursor: pointer; font-size: 14px; text-decoration: none; font-weight: 600; }
-        #message { margin-top: 15px; font-weight: 500; font-size: 14px; }
-        .hidden { display: none; }
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; }
+        .container { max-width: 400px; margin: auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
         .row { display: flex; gap: 10px; }
-        label { font-size: 12px; color: #555; display: block; text-align: left; margin-top: 10px; margin-bottom: -5px;}
+        .row select { flex: 1; }
+        .row input { flex: 2; }
+        button { width: 100%; padding: 12px; background-color: #1a5e20; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        button:hover { background-color: #144a19; }
+        .error-msg { color: red; text-align: center; margin-top: 15px; font-weight: bold; font-size: 14px; }
+        .login-link { display: block; text-align: center; margin-top: 20px; color: #0056b3; text-decoration: none; font-size: 14px;}
     </style>
 </head>
 <body>
+
 <div class="container">
-    <img src="/logo.jpg" alt="AgriBridge Logo" class="logo-img" onerror="this.style.display='none'">
-    <h2 id="form-title">User Login</h2>
-    <form id="auth-form">
-        <div id="register-fields" class="hidden">
-            <input type="text" id="name" placeholder="Full Name" required>
-            <input type="text" id="tradeLicenseNo" placeholder="Trade License Number" required>
-            <input type="text" id="tinNo" placeholder="TIN Number" required>
-            <label>Upload Trade License</label>
-            <input type="file" id="tradeLicenseFile" required>
-            <label>Upload TIN Certificate</label>
-            <input type="file" id="tinFile" required>
-            <div class="row">
-                <select id="role">
-                    <option value="buyer">Buyer</option>
-                    <option value="seller">Seller</option>
-                </select>
-                <input type="text" id="location" placeholder="Location" value="Adama" required>
-            </div>
+    <form id="registerForm">
+        <!-- Name -->
+        <input type="text" name="name" placeholder="Meng" required>
+
+        <!-- Trade License -->
+        <input type="text" name="tradeLicense" placeholder="Trade License Number" required>
+
+        <!-- TIN Number: Enforcing exact 10 digits in HTML -->
+        <input 
+            type="text" 
+            name="tinNumber" 
+            placeholder="TIN (10 digits)" 
+            pattern="\d{10}" 
+            minlength="10"
+            maxlength="10"
+            title="TIN must be exactly 10 digits."
+            required 
+        >
+
+        <!-- Role and City -->
+        <div class="row">
+            <select name="role" required>
+                <option value="Buyer">Buyer</option>
+                <option value="Seller">Seller</option>
+            </select>
+            <input type="text" name="city" placeholder="Adama" required>
         </div>
-        <input type="text" id="phone" placeholder="Phone Number (+2519...)" required>
-        <input type="password" id="password" placeholder="Password" required>
-        <button type="submit" id="submit-btn">Login</button>
+
+        <!-- Phone -->
+        <input type="text" name="phone" placeholder="+25191131415" required>
+
+        <!-- Password -->
+        <input type="password" name="password" placeholder="Password" required>
+
+        <!-- Submit -->
+        <button type="submit">Register</button>
+        <div id="errorMessage" class="error-msg"></div>
     </form>
-    <a class="toggle-link" id="toggle-auth">Need an account? Register here.</a>
-    <div id="message"></div>
+
+    <a href="/admin-login.html" class="login-link">Already have an account? Login here.</a>
 </div>
+
 <script>
-    const API_URL = "/api/auth"; 
-    let isLogin = true;
-    const form = document.getElementById('auth-form');
-    const registerFields = document.getElementById('register-fields');
-    
-    document.getElementById('toggle-auth').onclick = () => {
-        isLogin = !isLogin;
-        document.getElementById('form-title').innerText = isLogin ? "User Login" : "User Registration";
-        document.getElementById('submit-btn').innerText = isLogin ? "Login" : "Register";
-        registerFields.classList.toggle('hidden');
-        document.getElementById('toggle-auth').innerText = isLogin ? "Need an account? Register here." : "Already have an account? Login here.";
-        document.getElementById('message').innerText = "";
-    };
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+        e.preventDefault(); // Stop normal form submission
+        const errorDiv = document.getElementById('errorMessage');
+        errorDiv.innerText = ''; // Clear old errors
 
-    form.onsubmit = async (e) => {
-        e.preventDefault();
-        const msg = document.getElementById('message');
-        msg.innerText = "Processing...";
-        msg.style.color = "#1976d2";
-
-        const phone = document.getElementById('phone').value;
-        const password = document.getElementById('password').value;
+        // Collect form data
+        const formData = new FormData(e.target);
+        const data = Object.fromEntries(formData.entries());
 
         try {
-            if (isLogin) {
-                const res = await fetch(`${API_URL}/login`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ phone, password })
-                });
-                const data = await res.json();
-                
-                if (res.ok) {
-                    // Block admins from logging in here
-                    if (data.data.user.role === 'admin') {
-                        msg.innerText = "Admins must use the Admin Portal.";
-                        msg.style.color = "red";
-                        return;
-                    }
-                    localStorage.setItem('token', data.data.token);
-                    localStorage.setItem('role', data.data.user.role);
-                    localStorage.setItem('codedId', data.data.user.codedId);
-                    window.location.href = 'dashboard.html'; // Redirect to normal dashboard
-                } else {
-                    msg.innerText = data.error?.message || "Login failed";
-                    msg.style.color = "red";
-                }
-            } else {
-                const fd = new FormData();
-                fd.append('fullName', document.getElementById('name').value);
-                fd.append('phone', phone);
-                fd.append('password', password);
-                fd.append('role', document.getElementById('role').value);
-                fd.append('location', document.getElementById('location').value);
-                fd.append('tradeLicenseNo', document.getElementById('tradeLicenseNo').value);
-                fd.append('tinNo', document.getElementById('tinNo').value);
-                fd.append('tradeLicenseFile', document.getElementById('tradeLicenseFile').files[0]);
-                fd.append('tinFile', document.getElementById('tinFile').files[0]);
+            // Send data to backend API
+            const response = await fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
 
-                const res = await fetch(`${API_URL}/register`, { method: 'POST', body: fd });
-                const data = await res.json();
-                
-                if (res.ok) {
-                    msg.innerText = "Registration successful! Please login. Admin will verify your account shortly.";
-                    msg.style.color = "#2e7d32";
-                    setTimeout(() => document.getElementById('toggle-auth').click(), 3000);
-                } else {
-                    msg.innerText = data.error?.message || "Registration failed";
-                    msg.style.color = "red";
-                }
+            const result = await response.json();
+
+            if (!response.ok) {
+                // Display the exact error from the backend (e.g., "TIN must be exactly 10 digits")
+                errorDiv.innerText = result.error || "Registration failed.";
+                return;
             }
-        } catch (err) {
-            msg.innerText = "Server error. Is Render awake?";
-            msg.style.color = "red";
+
+            // Success!
+            alert("Registration successful!");
+            window.location.href = '/admin-login.html'; // Redirect to login page
+
+        } catch (error) {
+            console.error("Error:", error);
+            errorDiv.innerText = "Network error. Please try again.";
         }
-    };
+    });
 </script>
+
 </body>
 </html>
