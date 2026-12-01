@@ -4,19 +4,23 @@ const path = require('path');
 require('dotenv').config();
 
 const authController = require('./controllers/authController');
+const adminController = require('./controllers/adminController'); // <-- NEW IMPORT
 
 const app = express();
 
 // Middleware
 app.use(cors());
-app.use(express.json()); // Parses incoming JSON
+app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, '../public'))); // Serves your frontend files
+app.use(express.static(path.join(__dirname, '../public'))); 
 
 // API Routes
 app.post('/api/register', authController.register);
 
-// Serve the main HTML file for any other route
+// Admin Routes
+app.get('/api/admin/users', adminController.getUsers); // <-- NEW ROUTE
+
+// Serve the HTML pages
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, '../public/index.html'));
 });
