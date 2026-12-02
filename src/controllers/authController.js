@@ -1,82 +1,154 @@
-const bcrypt = require('bcryptjs');
+const bcrypt = require('bcrypt'); // 🟢 FIXED: Using 'bcrypt', NOT 'bcryptjs'
 const jwt = require('jsonwebtoken');
-const prisma = require('../db'); 
+const prisma = require('../db');
 
-const login = async (req, res) => {
+const JWT_SECRET = process.env.JWT_SECRET;
+
+// ==========================================
+// 1. LOGIN
+// ==========================================
+exports.login = async (req, res) => {
     try {
         const { phone, password } = req.body;
+        const user = await prisma.user.findUnique({ where: { phone: String(phone).trim() } });
         
-        console.log(`\n--- NEW LOGIN ATTEMPT ---`);
-        console.log(`1. Phone received: ${phone}`);
-        console.log(`2. Password received: ${password ? '******' : 'MISSING'}`);
-
-        if (!phone || !password) {
-            console.log("❌ FAIL: Missing phone or password in request.");
-            return res.status(400).json({ message: "Phone and password are required." });
+        if (!user || !(await bcrypt.compare(password, user.password))) {
+            return res.status(401).json({ error: "Invalid credentials." });
         }
 
-        // Find user
-        const user = await prisma.user.findUnique({ where: { phone } });
-        
-        if (!user) {
-            console.log(`❌ FAIL: User with phone ${phone} does NOT exist in the database.`);
-            return res.status(401).json({ message: "Login failed. Check your credentials." });
+        // Allow Admins to bypass the Pending check
+        if (user.status === 'Pending' && user.role !== 'Admin') {
+            return res.status(403).json({ error: "Your account is pending Admin approval. Please check back later." });
         }
-        console.log(`✅ User found in DB. Role: ${user.role}`);
-
-        // Compare password
-        const isMatch = await bcrypt.compare(password, user.password);
         
-        if (!isMatch) {
-            console.log(`❌ FAIL: Password mismatch.`);
-            console.log(`- Entered: ${password}`);
-            console.log(`- DB Hash: ${user.password}`);
-            return res.status(401).json({ message: "Login failed. Check your credentials." });
-        }
-        console.log(`✅ Password matched.`);
-
-        // Generate Token
         const token = jwt.sign(
-            { id: user.id, role: user.role },
-            process.env.JWT_SECRET || 'default_fallback_secret',
+            { userId: user.id, role: user.role, codedId: user.codedId }, 
+            JWT_SECRET, 
             { expiresIn: '1d' }
         );
-
-        console.log(`✅ Login Successful. Token generated.`);
-        res.status(200).json({
-            message: "Login successful",
-            token,
-            user: { id: user.id, phone: user.phone, role: user.role }
+        
+        res.status(200).json({ 
+            token, 
+            role: user.role, 
+            name: user.name, 
+            codedId: user.codedId 
         });
-
-    } catch (error) {
-        console.error("🚨 SERVER ERROR DURING LOGIN:", error);
-        res.status(500).json({ message: "Server error. Please try again." });
+    } catch (error) { 
+        console.error("Login Error:", error);
+        res.status(500).json({ error: "Internal server error." }); 
     }
 };
 
-// Register function (Keep this to create new users)
-const register = async (req, res) => {
+// ==========================================
+// 2. FETCH USERS
+// ==========================================
+exports.getUsers = async (req, res) => {
     try {
-        const { phone, password, role } = req.body;
+        const users = await prisma.user.findMany({ orderBy: { createdAt: 'desc' } });
+        res.status(200).json(users);
+    } catch (error) { 
+        res.status(500).json({ error: "Failed to fetch users." }); 
+    }
+};
+
+// ==========================================
+// 3. APPROVE USER & GENERATE ID
+// ==========================================
+exports.approveUser = async (req, res) => {
+    try {
+        const user = await prisma.user.findUnique({ where: { id: Number(req.params.id) } });
+        if (!user) return res.status(404).json({ error: "User not found" });
+
+        // Assign the correct prefix based on role
+        let prefix = 'B'; // Default to Buyer
+        if (user.role === 'Seller') prefix = 'S';
+        if (user.role === 'Admin') prefix = 'A'; 
+
+        // Loop through numbers until we find an unused ID (Collision Proof)
+        let nextNum = 1;
+        let codedId = "";
+        let isUnique = false;
         
-        const existingUser = await prisma.user.findUnique({ where: { phone } });
-        if (existingUser) {
-            return res.status(400).json({ message: "Phone number already registered." });
+        while (!isUnique) {
+            codedId = `${prefix}-${String(nextNum).padStart(4, '0')}`;
+            const existing = await prisma.user.findUnique({ where: { codedId } });
+            if (!existing) {
+                isUnique = true;
+            } else {
+                nextNum++;
+            }
         }
 
-        const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(password, salt);
-
-        const newUser = await prisma.user.create({
-            data: { phone, password: hashedPassword, role: role || "BUYER" }
+        const updated = await prisma.user.update({
+            where: { id: user.id },
+            data: { status: 'Approved', codedId }
         });
-
-        res.status(201).json({ message: "User registered successfully!", userId: newUser.id });
-    } catch (error) {
-        console.error("REGISTER ERROR:", error);
-        res.status(500).json({ message: "Server error during registration." });
+        res.json({ ok: true, data: updated });
+    } catch (error) { 
+        console.error("Approve User Error:", error);
+        res.status(500).json({ error: error.message }); 
     }
 };
 
-module.exports = { login, register };
+// ==========================================
+// 4. FETCH POSTS
+// ==========================================
+exports.getPosts = async (req, res) => {
+    try {
+        const posts = await prisma.post.findMany({ 
+            include: { seller: { select: { name: true, codedId: true } } },
+            orderBy: { createdAt: 'desc' } 
+        });
+        res.status(200).json(posts);
+    } catch (error) { 
+        res.status(500).json({ error: "Failed to fetch posts." }); 
+    }
+};
+
+// ==========================================
+// 5. APPROVE POST
+// ==========================================
+exports.approvePost = async (req, res) => {
+    try {
+        const post = await prisma.post.update({
+            where: { id: Number(req.params.id) },
+            data: { status: 'live' }
+        });
+        res.json({ ok: true, data: post });
+    } catch (error) { 
+        res.status(500).json({ error: error.message }); 
+    }
+};
+
+// ==========================================
+// 6. FETCH DEALS
+// ==========================================
+exports.getDeals = async (req, res) => {
+    try {
+        const deals = await prisma.dealRequest.findMany({
+            include: { 
+                post: { select: { product: true } },
+                buyer: { select: { name: true, codedId: true } }
+            },
+            orderBy: { createdAt: 'desc' }
+        });
+        res.status(200).json(deals);
+    } catch (error) { 
+        res.status(500).json({ error: "Failed to fetch deals." }); 
+    }
+};
+
+// ==========================================
+// 7. APPROVE DEAL OFFER
+// ==========================================
+exports.approveDeal = async (req, res) => {
+    try {
+        const deal = await prisma.dealRequest.update({
+            where: { id: Number(req.params.id) },
+            data: { adminApproved: true }
+        });
+        res.json({ ok: true, data: deal });
+    } catch (error) { 
+        res.status(500).json({ error: error.message }); 
+    }
+};
