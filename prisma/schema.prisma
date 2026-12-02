@@ -13,7 +13,7 @@ model User {
   tradeLicense String
   tinNumber    String   // MUST be String to keep leading zeros
   role         String   @default("Buyer")
-  city         String
+  city         String   @default("Adama")
   phone        String   @unique
   password     String
   createdAt    DateTime @default(now())
