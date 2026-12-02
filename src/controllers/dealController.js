@@ -1,97 +1,118 @@
-const prisma = require('../db');
-const { calculateEscrow, calculateCommissions } = require('../utils/money');
-const { serializeDeal } = require('../utils/serialize');
+// src/controllers/dealController.js
+const prisma = require('../db'); // Make sure this path matches your db.js file
 
-// Security check to ensure users only modify their own deals
-async function verifyDealAccess(dealId, userId, role) {
-    const deal = await prisma.dealRequest.findUnique({ 
-        where: { id: Number(dealId) }, 
-        include: { post: true } 
+// 1. Buyer Submits Escrow Transaction Number
+const submitEscrow = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { escrowTxnNumber, paymentMethod } = req.body;
+
+    if (!escrowTxnNumber) return res.status(400).json({ error: "Transaction number required" });
+
+    const deal = await prisma.deal.update({
+      where: { id },
+      data: {
+        escrowTxnNumber,
+        paymentMethod,
+        status: "PENDING_ESCROW_VERIFICATION",
+      },
     });
-    if (!deal) throw new Error("Deal not found");
-    if (role === 'Buyer' && deal.buyerId !== userId) throw new Error("Unauthorized");
-    if (role === 'Seller' && deal.post.sellerId !== userId) throw new Error("Unauthorized");
-    return deal;
-}
 
-exports.createDeal = async (req, res) => {
-    try {
-        const { postId, quantity, offeredPrice } = req.body;
-        const dealValue = Number(quantity) * Number(offeredPrice);
-        const escrowAmount = calculateEscrow(dealValue);
-        const comms = calculateCommissions(dealValue);
-  
-        const deal = await prisma.dealRequest.create({
-            data: {
-                postId: Number(postId), 
-                buyerId: req.user.userId,
-                quantity: Number(quantity), 
-                offeredPrice: Number(offeredPrice), 
-                dealValue, 
-                escrowAmount,
-                buyerComm: comms.buyer, 
-                sellerComm: comms.seller,
-                dealState: 'requested'
-            }
-        });
-        res.json({ ok: true, data: deal });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
+    res.status(200).json({ message: "Escrow submitted", deal });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 };
 
-exports.getMyDeals = async (req, res) => {
-    try {
-        const role = req.user.role;
-        const where = role === 'Seller' 
-            ? { post: { sellerId: req.user.userId } } 
-            : { buyerId: req.user.userId };
-      
-        const deals = await prisma.dealRequest.findMany({
-            where,
-            include: { post: { include: { seller: true } }, buyer: true },
-            orderBy: { createdAt: 'desc' }
-        });
-    
-        res.json({ ok: true, data: deals.map(d => serializeDeal(d, role)) });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
+// 2. Admin Verifies Escrow and Fixes Signing Time
+const verifyEscrowAndFixTime = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { signingDateTime, signingLocation } = req.body;
+
+    const deal = await prisma.deal.update({
+      where: { id },
+      data: {
+        status: "SIGNATURE_INITIATED",
+        signingDateTime: new Date(signingDateTime),
+        signingLocation,
+      },
+    });
+
+    res.status(200).json({ message: "Time fixed and signature initiated", deal });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 };
 
-exports.acceptDeal = async (req, res) => {
-    try {
-        await verifyDealAccess(req.params.id, req.user.userId, 'Seller');
-        await prisma.dealRequest.update({
-            where: { id: Number(req.params.id) },
-            data: { dealState: 'seller_accepted' }
-        });
-        res.json({ ok: true });
-    } catch (err) {
-        res.status(403).json({ error: err.message });
+// 3. Admin Completes Signing & Branches Flow (ECX or Direct)
+const completeSigning = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { contractType, ecxContractNumber, ecxReceiptUrl, kycVerified } = req.body;
+
+    if (!kycVerified) return res.status(400).json({ error: "KYC must be verified" });
+
+    let updateData = {
+      kycVerified: true,
+      contractType,
+    };
+
+    if (contractType === "ECX") {
+      updateData.status = "ECX_PROCESSING";
+      updateData.ecxContractNumber = ecxContractNumber;
+      updateData.ecxReceiptUrl = ecxReceiptUrl;
+    } else {
+      updateData.status = "AWAITING_FINAL_PAYMENT";
     }
+
+    const deal = await prisma.deal.update({
+      where: { id },
+      data: updateData,
+    });
+
+    res.status(200).json({ message: "Signing complete. Flow updated.", deal });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 };
 
-exports.confirmDeal = async (req, res) => {
-    try {
-        const deal = await verifyDealAccess(req.params.id, req.user.userId, req.user.role);
-        const isBuyer = req.user.role === 'Buyer';
-        const data = isBuyer ? { buyerCommitAt: new Date() } : { sellerCommitAt: new Date() };
-    
-        const buyerConfirmed = isBuyer ? true : !!deal.buyerCommitAt;
-        const sellerConfirmed = !isBuyer ? true : !!deal.sellerCommitAt;
-  
-        if (buyerConfirmed && sellerConfirmed) {
-            data.dealState = 'deal_locked';
-            data.dealLockedAt = new Date();
-        }
-  
-        const updated = await prisma.dealRequest.update({ 
-            where: { id: Number(req.params.id) }, 
-            data 
-        });
-        res.json({ ok: true, data: updated });
-    } catch (err) {
-        res.status(403).json({ error: err.message });
-    }
+// 4. Buyer Submits Final Payment (Direct Path Only)
+const submitFinalPayment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { finalPaymentTxn } = req.body;
+
+    const deal = await prisma.deal.update({
+      where: { id },
+      data: {
+        status: "PENDING_FINAL_VERIFICATION",
+        finalPaymentTxn,
+      },
+    });
+
+    res.status(200).json({ message: "Final payment submitted", deal });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// 5. Get Single Deal (For the frontend to load data)
+const getDeal = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const deal = await prisma.deal.findUnique({ where: { id } });
+    if (!deal) return res.status(404).json({ error: "Deal not found" });
+    res.status(200).json(deal);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+module.exports = {
+  submitEscrow,
+  verifyEscrowAndFixTime,
+  completeSigning,
+  submitFinalPayment,
+  getDeal
 };
