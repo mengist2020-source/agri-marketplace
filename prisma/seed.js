@@ -1,43 +1,35 @@
-import bcrypt from 'bcryptjs';
-import { PrismaClient } from '@prisma/client';
-
+const bcrypt = require('bcrypt');
+const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 async function main() {
   console.log('⏳ Seeding database... Please wait.');
   
-  // 1. Hash the password
-  const passwordHash = await bcrypt.hash('Password123!', 12);
-  
+  // 1. Hash the password (12 rounds is secure)
+  const passwordHash = await bcrypt.hash(process.env.ADMIN_PASSWORD || 'Password123!', 12);
+  const adminPhone = process.env.ADMIN_PHONE || '+251912139760';
+
   // 2. Create or Update the Admin User
   const admin = await prisma.user.upsert({
-    where: { phone: '+251912139760' },
+    where: { phone: adminPhone },
     update: {
-      // If the user exists, force these values to ensure they can log in
-      passwordHash: passwordHash,
-      status: 'verified',
-      role: 'admin',
-      codedId: 'A-001'
+      password: passwordHash,
+      role: 'Admin' // Force role to Admin
     },
     create: {
-      // If the user doesn't exist, create them from scratch
-      codedId: 'A-001', 
-      role: 'admin', 
-      fullName: 'Admin User', 
-      phone: '+251912139760', 
-      passwordHash: passwordHash, 
-      tradeLicenseNo: 'ADMIN-001', 
-      tradeLicenseFile: 'dummy-path.pdf', 
-      tinNo: 'TIN-001', 
-      tinFile: 'dummy-path.pdf',
-      location: 'Adama', 
-      status: 'verified'
+      name: 'System Admin',
+      phone: adminPhone,
+      password: passwordHash,
+      role: 'Admin', 
+      tradeLicense: 'ADMIN-LIC-001', 
+      tinNumber: '0000000000', // 10 digits exactly
+      city: 'Adama', 
     }
   });
 
   console.log('✅ Admin Account Successfully Created/Synchronized!');
-  console.log('📱 Phone: +251912139760');
-  console.log('🔑 Password: Password123!');
+  console.log(`📱 Phone: ${adminPhone}`);
+  console.log(`🔑 Password: ${process.env.ADMIN_PASSWORD || 'Password123!'}`);
 }
 
 main()
