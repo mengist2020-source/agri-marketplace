@@ -1,11 +1,9 @@
-// prisma/schema.prisma
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql" // Change this if you use MySQL or SQLite
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -13,10 +11,54 @@ model User {
   id           Int      @id @default(autoincrement())
   name         String
   tradeLicense String
-  tinNumber    String   // MUST be String to keep leading zeros (e.g., 0007776600)
+  tinNumber    String   // MUST be String to keep leading zeros
   role         String   @default("Buyer")
   city         String
   phone        String   @unique
   password     String
   createdAt    DateTime @default(now())
-} 
+  
+  // Relations
+  posts        Post[]
+  deals        DealRequest[]
+}
+
+model Post {
+  id           Int      @id @default(autoincrement())
+  product      String
+  grade        String
+  price        Float
+  onHandStock  Float
+  pricingModel String
+  location     String
+  status       String   @default("pending")
+  sellerId     Int
+  seller       User     @relation(fields: [sellerId], references: [id])
+  createdAt    DateTime @default(now())
+  
+  // Relations
+  deals        DealRequest[]
+}
+
+model DealRequest {
+  id             Int      @id @default(autoincrement())
+  postId         Int
+  buyerId        Int
+  quantity       Float
+  offeredPrice   Float
+  dealValue      Float
+  escrowAmount   Float
+  buyerComm      Float
+  sellerComm     Float
+  dealState      String   @default("requested")
+  depositRef     String?
+  depositProof   String?
+  buyerCommitAt  DateTime?
+  sellerCommitAt DateTime?
+  dealLockedAt   DateTime?
+  createdAt      DateTime @default(now())
+  
+  // Relations
+  post           Post     @relation(fields: [postId], references: [id])
+  buyer          User     @relation(fields: [buyerId], references: [id])
+}
