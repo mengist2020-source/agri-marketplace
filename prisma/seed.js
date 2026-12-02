@@ -1,4 +1,4 @@
-const bcrypt = require('bcrypt'); // 🟢 Use 'bcrypt', NOT 'bcryptjs'
+const bcrypt = require('bcrypt'); // 🟢 MUST BE 'bcrypt', NOT 'bcryptjs'
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
