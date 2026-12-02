@@ -1,53 +1,35 @@
+// src/index.js
 const express = require('express');
-const cors = require('cors');
+const app = express();
 const path = require('path');
-require('dotenv').config();
 
+// 1. KEEP YOUR EXISTING IMPORTS HERE (You probably already have these)
 const authController = require('./controllers/authController');
 const adminController = require('./controllers/adminController');
 const postController = require('./controllers/postController');
+
+// 2. ADD THIS NEW IMPORT FOR THE DEAL/ESCROW FLOW
 const dealController = require('./controllers/dealController');
-const escrowController = require('./controllers/escrowController');
 
-const { requireAuth, requireRole } = require('./middleware/auth');
-const { upload } = require('./middleware/upload');
-
-const app = express();
-app.use(cors());
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, '../public'))); 
 
-// --- AUTH ---
-app.post('/api/register', authController.register);
-app.post('/api/admin/login', adminController.login); 
+// --- YOUR EXISTING ROUTES (KEEP THESE AS THEY ARE) ---
+// Example: 
+// app.post('/api/login', authController.login);
+// app.post('/api/register', authController.register);
+// app.get('/api/posts', postController.getPosts);
+// app.get('/api/admin/users', adminController.getUsers);
 
-// --- ADMIN ROUTES ---
-app.get('/api/admin/users', requireRole('Admin'), adminController.getUsers);
-app.put('/api/admin/approve-user/:id', requireRole('Admin'), adminController.approveUser);
 
-app.get('/api/admin/posts', requireRole('Admin'), adminController.getPosts);
-app.put('/api/admin/approve-post/:id', requireRole('Admin'), adminController.approvePost);
+// --- 3. ADD THESE NEW ROUTES FOR THE ESCROW & DEAL FLOW ---
+app.get('/api/deals/:id', dealController.getDeal);
+app.post('/api/deals/:id/submit-escrow', dealController.submitEscrow);
+app.post('/api/admin/deals/:id/verify-escrow', dealController.verifyEscrowAndFixTime);
+app.post('/api/admin/deals/:id/complete-signing', dealController.completeSigning);
+app.post('/api/deals/:id/final-payment', dealController.submitFinalPayment);
 
-app.get('/api/admin/deals', requireRole('Admin'), adminController.getDeals);
-app.put('/api/admin/approve-deal/:id', requireRole('Admin'), adminController.approveDeal);
 
-// --- MARKETPLACE ROUTES ---
-app.get('/api/posts', requireAuth, postController.getAllPosts); // Buyers only see 'live'
-app.post('/api/posts', requireRole('Seller'), postController.createPost); // Sellers create posts
-
-app.post('/api/deals', requireRole('Buyer'), dealController.createDeal);
-app.get('/api/deals/my', requireAuth, dealController.getMyDeals);
-app.post('/api/deals/:id/accept', requireRole('Seller'), dealController.acceptDeal);
-app.post('/api/deals/:id/confirm', requireAuth, dealController.confirmDeal);
-
-app.post('/api/deals/:id/escrow/mark-paid', requireRole('Buyer'), upload.single('proof'), escrowController.markDepositPaid);
-
-// --- SERVE HTML ---
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, '../public/index.html')));
-app.get('/admin-login.html', (req, res) => res.sendFile(path.join(__dirname, '../public/admin-login.html')));
-app.get('/admin.html', (req, res) => res.sendFile(path.join(__dirname, '../public/admin.html')));
-app.get('/dashboard.html', (req, res) => res.sendFile(path.join(__dirname, '../public/dashboard.html')));
-
+// 4. START SERVER (Keep your existing port setup)
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
