@@ -63,6 +63,8 @@
         }
 
         h2 { color: #1b5e20; margin: 0; font-size: 20px; font-weight: 600; }
+        .system-id { font-size: 14px; color: #666; font-weight: 400; display: block; }
+        
         h3 { color: #2e7d32; font-size: 18px; margin-top: 25px; font-weight: 500; }
         
         .card { 
@@ -129,6 +131,17 @@
             padding: 10px;
             border-radius: 8px;
         }
+
+        /* Status Badges */
+        .badge-pending { 
+            background: #fff3e0; 
+            color: #f57c00; 
+            padding: 6px 12px; 
+            border-radius: 6px; 
+            font-weight: 600;
+            display: inline-block;
+            margin-top: 5px;
+        }
     </style>
 </head>
 <body>
@@ -137,9 +150,12 @@
     <div class="header">
         <div class="header-left">
             <img src="/logo.jpg" alt="AgriBridge" class="header-logo">
-            <h2>Welcome, <span id="roleDisplay"></span></h2>
+            <div>
+                <h2>Welcome, <span id="userNameDisplay"></span></h2>
+                <span class="system-id" id="codedIdDisplay"></span>
+            </div>
         </div>
-        <button class="btn-logout" onclick="localStorage.clear(); window.location.href='/';">Logout</button>
+        <button class="btn-logout" onclick="localStorage.clear(); window.location.href='/admin-login.html';">Logout</button>
     </div>
 
     <div id="message"></div>
@@ -147,6 +163,7 @@
     <!-- ================= SELLER VIEW ================= -->
     <div id="sellerView" class="hidden">
         <h3>Post New Item</h3>
+        <p style="font-size: 13px; color: #666; margin-top: -5px;">Your post will be reviewed by the Admin before appearing to buyers.</p>
         <form id="postForm">
             <input type="text" id="product" placeholder="Product (e.g. Teff, Coffee)" required>
             <input type="text" id="grade" placeholder="Grade (e.g. Grade A)" required>
@@ -157,13 +174,13 @@
                 <option value="deal_from_stock">Deal from Stock</option>
             </select>
             <input type="text" id="location" placeholder="Location" value="Adama" required>
-            <button type="submit">Submit Listing</button>
+            <button type="submit">Submit Listing for Approval</button>
         </form>
     </div>
 
     <!-- ================= BUYER VIEW ================= -->
     <div id="buyerView" class="hidden">
-        <h3>Available Items</h3>
+        <h3>Available Marketplace Items</h3>
         <div id="buyerItems">Loading...</div>
         
         <h3>Request Deal</h3>
@@ -185,12 +202,17 @@
     const API = "/api";
     const token = localStorage.getItem('token');
     const role = localStorage.getItem('role');
+    const codedId = localStorage.getItem('codedId');
+    const userName = localStorage.getItem('name') || 'User'; // If you passed name in login
 
     // Redirect if not logged in or if trying to access admin dashboard
-    if (!token) window.location.replace('/');
+    if (!token) window.location.replace('/admin-login.html');
     if (role === 'Admin') window.location.replace('/admin.html');
 
-    document.getElementById('roleDisplay').innerText = role ? role.toUpperCase() : 'USER';
+    // Display User Info
+    document.getElementById('userNameDisplay').innerText = userName;
+    document.getElementById('codedIdDisplay').innerText = `System ID: ${codedId || 'Not Assigned'}`;
+    
     const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
     const msg = document.getElementById('message');
 
@@ -232,7 +254,7 @@
                 })
             }).then(res => {
                 if(res.ok) { 
-                    showMsg("Listing posted successfully!"); 
+                    showMsg("Listing submitted successfully! Waiting for Admin approval."); 
                     e.target.reset(); 
                 } else {
                     showMsg("Error posting listing.", true);
@@ -243,7 +265,7 @@
 
     // ================= BUYER LOGIC =================
     if (role === 'Buyer') {
-        // Fetch available posts
+        // Fetch available posts (Backend only sends 'live' posts)
         fetch(`${API}/posts`, { headers }).then(r => r.json()).then(d => {
             if (!d.data || d.data.length === 0) {
                 document.getElementById('buyerItems').innerHTML = "<p>No approved items available right now.</p>";
@@ -279,7 +301,7 @@
             }).then(async res => {
                 const data = await res.json();
                 if (res.ok) { 
-                    showMsg(`Deal created! Escrow needed: ${data.data.escrowAmount} ETB`); 
+                    showMsg(`Offer sent! Waiting for Admin approval before escrow.`); 
                     e.target.reset(); 
                     loadDeals(); 
                 } else {
@@ -299,14 +321,23 @@
             document.getElementById('dealList').innerHTML = d.data.map(deal => {
                 let btn = "";
                 
-                if (role === 'Buyer' && deal.dealState === 'requested') {
-                    btn = `<button onclick="payEscrow('${deal.id}')">Pay 10% Escrow</button>`;
-                } else if (role === 'Seller' && deal.dealState === 'buyer_marked_deposit_paid') {
-                    btn = `<button class="btn-blue" onclick="acceptDeal('${deal.id}')">Accept Deal (Escrow Received)</button>`;
-                } else if (deal.dealState === 'seller_accepted') {
-                    btn = `<button class="btn-blue" onclick="confirmDeal('${deal.id}')">Confirm & Lock Deal</button>`;
-                } else if (deal.dealState === 'deal_locked') {
-                    btn = `<span style="color:#2e7d32; font-weight:bold;">✅ Locked! Identities Revealed.</span>`;
+                // BUYER LOGIC
+                if (role === 'Buyer') {
+                    if (!deal.adminApproved) {
+                        btn = `<div class="badge-pending">⏳ Waiting for Admin Approval</div>`;
+                    } else if (deal.dealState === 'requested') {
+                        btn = `<button onclick="payEscrow('${deal.id}')">Pay 10% Escrow</button>`;
+                    }
+                } 
+                // SELLER LOGIC
+                else if (role === 'Seller') {
+                    if (deal.dealState === 'buyer_marked_deposit_paid') {
+                        btn = `<button class="btn-blue" onclick="acceptDeal('${deal.id}')">Accept Deal (Escrow Received)</button>`;
+                    } else if (deal.dealState === 'seller_accepted') {
+                        btn = `<button class="btn-blue" onclick="confirmDeal('${deal.id}')">Confirm & Lock Deal</button>`;
+                    } else if (deal.dealState === 'deal_locked') {
+                        btn = `<span style="color:#2e7d32; font-weight:bold;">✅ Locked! Identities Revealed.</span>`;
+                    }
                 }
 
                 // Show Identities only if locked
