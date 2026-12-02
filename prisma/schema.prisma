@@ -11,14 +11,15 @@ model User {
   id           Int      @id @default(autoincrement())
   name         String
   tradeLicense String
-  tinNumber    String   // MUST be String to keep leading zeros
+  tinNumber    String
   role         String   @default("Buyer")
   city         String   @default("Adama")
   phone        String   @unique
   password     String
+  status       String   @default("Pending") // 🟢 Default is Pending
+  codedId      String?  @unique             // 🟢 S-0001 or B-0001
   createdAt    DateTime @default(now())
   
-  // Relations
   posts        Post[]
   deals        DealRequest[]
 }
@@ -31,12 +32,11 @@ model Post {
   onHandStock  Float
   pricingModel String
   location     String
-  status       String   @default("pending")
+  status       String   @default("Pending") // 🟢 Default is Pending
   sellerId     Int
   seller       User     @relation(fields: [sellerId], references: [id])
   createdAt    DateTime @default(now())
   
-  // Relations
   deals        DealRequest[]
 }
 
@@ -51,6 +51,7 @@ model DealRequest {
   buyerComm      Float
   sellerComm     Float
   dealState      String   @default("requested")
+  adminApproved  Boolean  @default(false) // 🟢 Default is False
   depositRef     String?
   depositProof   String?
   buyerCommitAt  DateTime?
@@ -58,7 +59,6 @@ model DealRequest {
   dealLockedAt   DateTime?
   createdAt      DateTime @default(now())
   
-  // Relations
   post           Post     @relation(fields: [postId], references: [id])
   buyer          User     @relation(fields: [buyerId], references: [id])
 }
