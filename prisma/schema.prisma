@@ -1,45 +1,3 @@
-generator client {
-  provider = "prisma-client-js"
-}
-
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
-
-model User {
-  id           Int      @id @default(autoincrement())
-  name         String
-  tradeLicense String
-  tinNumber    String
-  role         String   @default("Buyer")
-  city         String   @default("Adama")
-  phone        String   @unique
-  password     String
-  status       String   @default("Pending") // 🟢 Default is Pending
-  codedId      String?  @unique             // 🟢 S-0001 or B-0001
-  createdAt    DateTime @default(now())
-  
-  posts        Post[]
-  deals        DealRequest[]
-}
-
-model Post {
-  id           Int      @id @default(autoincrement())
-  product      String
-  grade        String
-  price        Float
-  onHandStock  Float
-  pricingModel String
-  location     String
-  status       String   @default("Pending") // 🟢 Default is Pending
-  sellerId     Int
-  seller       User     @relation(fields: [sellerId], references: [id])
-  createdAt    DateTime @default(now())
-  
-  deals        DealRequest[]
-}
-
 model DealRequest {
   id             Int      @id @default(autoincrement())
   postId         Int
@@ -51,7 +9,12 @@ model DealRequest {
   buyerComm      Float
   sellerComm     Float
   dealState      String   @default("requested")
-  adminApproved  Boolean  @default(false) // 🟢 Default is False
+  adminApproved  Boolean  @default(false)
+  
+  // 🟢 NEW FIELDS FOR BANK TRANSFER
+  bankName       String?  
+  transactionRef String?  
+
   depositRef     String?
   depositProof   String?
   buyerCommitAt  DateTime?
