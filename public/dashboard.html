@@ -6,146 +6,26 @@
     <title>Dashboard - AgriBridge Ethiopia</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap');
-        
-        /* Eye-catching gradient background matching the rest of the app */
-        body { 
-            font-family: 'Poppins', sans-serif; 
-            margin: 0; 
-            min-height: 100vh; 
-            background: linear-gradient(135deg, #e8f5e9 0%, #ffffff 100%);
-            padding: 30px 20px; 
-            display: flex; 
-            justify-content: center; 
-            box-sizing: border-box; 
-        }
-        
-        .container { 
-            background: #fff; 
-            max-width: 650px; 
-            width: 100%; 
-            padding: 30px; 
-            border-radius: 15px; 
-            box-shadow: 0 10px 30px rgba(0,0,0,0.08); 
-            height: fit-content;
-            animation: fadeIn 0.6s ease-out;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Header with Logo */
-        .header { 
-            display: flex; 
-            justify-content: space-between; 
-            align-items: center; 
-            border-bottom: 2px solid #e0e0e0; 
-            padding-bottom: 15px; 
-            margin-bottom: 25px; 
-            flex-wrap: wrap;
-            gap: 15px;
-        }
-
-        .header-left {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .header-logo {
-            width: 55px;
-            height: 55px;
-            border-radius: 10px;
-            border: 2px solid #1b5e20;
-            object-fit: cover;
-            box-shadow: 0 4px 10px rgba(26, 94, 32, 0.15);
-        }
-
+        body { font-family: 'Poppins', sans-serif; margin: 0; min-height: 100vh; background: linear-gradient(135deg, #e8f5e9 0%, #ffffff 100%); padding: 30px 20px; display: flex; justify-content: center; box-sizing: border-box; }
+        .container { background: #fff; max-width: 650px; width: 100%; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); height: fit-content; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e0e0e0; padding-bottom: 15px; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header-logo { width: 55px; height: 55px; border-radius: 10px; border: 2px solid #1b5e20; object-fit: cover; }
         h2 { color: #1b5e20; margin: 0; font-size: 20px; font-weight: 600; }
         .system-id { font-size: 14px; color: #666; font-weight: 400; display: block; }
-        
         h3 { color: #2e7d32; font-size: 18px; margin-top: 25px; font-weight: 500; }
-        
-        .card { 
-            background: #fcfcfc; 
-            padding: 18px; 
-            margin-bottom: 15px; 
-            border-left: 4px solid #2e7d32; 
-            border-radius: 8px; 
-            font-size: 14px; 
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-            line-height: 1.6;
-        }
-
-        input, select { 
-            width: 100%; 
-            padding: 12px; 
-            margin: 8px 0; 
-            border: 1px solid #ccc; 
-            border-radius: 8px; 
-            box-sizing: border-box; 
-            font-family: 'Poppins', sans-serif; 
-            transition: 0.3s;
-        }
-
-        input:focus, select:focus {
-            border-color: #2e7d32;
-            outline: none;
-            box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.1);
-        }
-
-        button { 
-            padding: 12px 15px; 
-            background-color: #2e7d32; 
-            color: white; 
-            border: none; 
-            border-radius: 8px; 
-            font-size: 14px; 
-            font-weight: 600; 
-            cursor: pointer; 
-            margin-top: 10px; 
-            width: 100%; 
-            transition: 0.3s;
-        }
-
-        button:hover { background-color: #1b5e20; }
-        
+        .card { background: #fcfcfc; padding: 18px; margin-bottom: 15px; border-left: 4px solid #2e7d32; border-radius: 8px; font-size: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); line-height: 1.6; }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        button { padding: 12px 15px; background-color: #2e7d32; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 10px; width: 100%; }
         .btn-blue { background-color: #1976d2; }
-        .btn-blue:hover { background-color: #1565c0; }
-        
-        .btn-logout { 
-            background-color: #455a64; 
-            width: auto; 
-            padding: 8px 15px; 
-            margin-top: 0;
-        }
-        .btn-logout:hover { background-color: #37474f; }
-
+        .btn-logout { background-color: #455a64; width: auto; padding: 8px 15px; margin-top: 0; }
         .hidden { display: none; }
-        
-        #message { 
-            text-align: center; 
-            font-weight: 500; 
-            margin-bottom: 15px; 
-            padding: 10px;
-            border-radius: 8px;
-        }
-
-        /* Status Badges */
-        .badge-pending { 
-            background: #fff3e0; 
-            color: #f57c00; 
-            padding: 6px 12px; 
-            border-radius: 6px; 
-            font-weight: 600;
-            display: inline-block;
-            margin-top: 5px;
-        }
+        #message { text-align: center; font-weight: 500; margin-bottom: 15px; padding: 10px; border-radius: 8px; }
+        .badge-pending { background: #fff3e0; color: #f57c00; padding: 6px 12px; border-radius: 6px; font-weight: 600; display: inline-block; margin-top: 5px; }
+        .bank-details { background: #e3f2fd; padding: 10px; border-radius: 6px; margin-top: 10px; border: 1px solid #90caf9; font-size: 13px; }
     </style>
 </head>
 <body>
-
 <div class="container">
     <div class="header">
         <div class="header-left">
@@ -157,28 +37,22 @@
         </div>
         <button class="btn-logout" onclick="localStorage.clear(); window.location.href='/admin-login.html';">Logout</button>
     </div>
-
     <div id="message"></div>
 
-    <!-- ================= SELLER VIEW ================= -->
+    <!-- SELLER VIEW -->
     <div id="sellerView" class="hidden">
         <h3>Post New Item</h3>
-        <p style="font-size: 13px; color: #666; margin-top: -5px;">Your post will be reviewed by the Admin before appearing to buyers.</p>
         <form id="postForm">
             <input type="text" id="product" placeholder="Product (e.g. Teff, Coffee)" required>
             <input type="text" id="grade" placeholder="Grade (e.g. Grade A)" required>
             <input type="number" id="price" placeholder="Price per kg (ETB)" required>
             <input type="number" id="stock" placeholder="Stock (kg)" required>
-            <select id="pricingModel">
-                <option value="todays_price">Today's Price</option>
-                <option value="deal_from_stock">Deal from Stock</option>
-            </select>
             <input type="text" id="location" placeholder="Location" value="Adama" required>
             <button type="submit">Submit Listing for Approval</button>
         </form>
     </div>
 
-    <!-- ================= BUYER VIEW ================= -->
+    <!-- BUYER VIEW -->
     <div id="buyerView" class="hidden">
         <h3>Available Marketplace Items</h3>
         <div id="buyerItems">Loading...</div>
@@ -192,10 +66,8 @@
         </form>
     </div>
 
-    <!-- ================= DEAL ROOM (All Roles) ================= -->
     <h3 style="border-top: 2px solid #eee; padding-top: 25px;">My Deal Room</h3>
     <div id="dealList">Loading...</div>
-
 </div>
 
 <script>
@@ -203,15 +75,13 @@
     const token = localStorage.getItem('token');
     const role = localStorage.getItem('role');
     const codedId = localStorage.getItem('codedId');
-    const userName = localStorage.getItem('name') || 'User'; // If you passed name in login
+    const userName = localStorage.getItem('name') || 'User';
 
-    // Redirect if not logged in or if trying to access admin dashboard
     if (!token) window.location.replace('/admin-login.html');
     if (role === 'Admin') window.location.replace('/admin.html');
 
-    // Display User Info
     document.getElementById('userNameDisplay').innerText = userName;
-    document.getElementById('codedIdDisplay').innerText = `System ID: ${codedId || 'Not Assigned'}`;
+    document.getElementById('codedIdDisplay').innerText = `System ID: ${codedId}`;
     
     const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
     const msg = document.getElementById('message');
@@ -220,21 +90,14 @@
         msg.innerText = text;
         msg.style.color = isError ? '#dc3545' : '#2e7d32';
         msg.style.background = isError ? '#ffebee' : '#e8f5e9';
-        setTimeout(() => {
-            msg.innerText = "";
-            msg.style.background = "transparent";
-        }, 5000);
+        setTimeout(() => { msg.innerText = ""; msg.style.background = "transparent"; }, 5000);
     }
 
-    // SECURITY: Prevent XSS Injection
     function escapeHTML(str) {
         if (!str) return '';
-        return String(str).replace(/[&<>'"]/g, tag => ({
-            '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
-        }[tag]));
+        return String(str).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag]));
     }
 
-    // Show correct view based on role
     if (role === 'Seller') document.getElementById('sellerView').classList.remove('hidden');
     if (role === 'Buyer') document.getElementById('buyerView').classList.remove('hidden');
 
@@ -249,46 +112,34 @@
                     grade: document.getElementById('grade').value,
                     price: Number(document.getElementById('price').value),
                     onHandStock: Number(document.getElementById('stock').value),
-                    pricingModel: document.getElementById('pricingModel').value,
                     location: document.getElementById('location').value
                 })
             }).then(res => {
-                if(res.ok) { 
-                    showMsg("Listing submitted successfully! Waiting for Admin approval."); 
-                    e.target.reset(); 
-                } else {
-                    showMsg("Error posting listing.", true);
-                }
+                if(res.ok) { showMsg("Listing submitted! Waiting for Admin approval."); e.target.reset(); }
+                else { showMsg("Error posting listing.", true); }
             });
         };
     }
 
     // ================= BUYER LOGIC =================
     if (role === 'Buyer') {
-        // Fetch available posts (Backend only sends 'live' posts)
         fetch(`${API}/posts`, { headers }).then(r => r.json()).then(d => {
             if (!d.data || d.data.length === 0) {
                 document.getElementById('buyerItems').innerHTML = "<p>No approved items available right now.</p>";
                 return;
             }
-            
-            // Securely render available items
             document.getElementById('buyerItems').innerHTML = d.data.map(p => `
                 <div class="card">
                     <b style="font-size: 16px; color: #1b5e20;">${escapeHTML(p.product)}</b> (${escapeHTML(p.grade)})<br>
-                    <b>Price:</b> ${p.price} ETB/kg<br>
-                    <b>Stock:</b> ${p.onHandStock}kg<br>
-                    <b>Location:</b> ${escapeHTML(p.location)}
+                    <b>Price:</b> ${p.price} ETB/kg | <b>Stock:</b> ${p.onHandStock}kg
                 </div>
             `).join('');
             
-            // Populate dropdown for deal form
             document.getElementById('dealItemId').innerHTML = d.data.map(p => 
                 `<option value="${p.id}">${escapeHTML(p.product)} (${p.price} ETB)</option>`
             ).join('');
         });
 
-        // Create a deal
         document.getElementById('dealForm').onsubmit = (e) => {
             e.preventDefault();
             fetch(`${API}/deals`, {
@@ -300,13 +151,8 @@
                 })
             }).then(async res => {
                 const data = await res.json();
-                if (res.ok) { 
-                    showMsg(`Offer sent! Waiting for Admin approval before escrow.`); 
-                    e.target.reset(); 
-                    loadDeals(); 
-                } else {
-                    showMsg(data.error || "Error creating deal", true);
-                }
+                if (res.ok) { showMsg(`Offer sent! Waiting for Admin approval.`); e.target.reset(); loadDeals(); }
+                else { showMsg(data.error || "Error creating deal", true); }
             });
         };
     }
@@ -321,7 +167,7 @@
             document.getElementById('dealList').innerHTML = d.data.map(deal => {
                 let btn = "";
                 
-                // BUYER LOGIC
+                // BUYER ACTIONS
                 if (role === 'Buyer') {
                     if (!deal.adminApproved) {
                         btn = `<div class="badge-pending">⏳ Waiting for Admin Approval</div>`;
@@ -329,24 +175,24 @@
                         btn = `<button onclick="payEscrow('${deal.id}')">Pay 10% Escrow</button>`;
                     }
                 } 
-                // SELLER LOGIC
+                // SELLER ACTIONS
                 else if (role === 'Seller') {
                     if (deal.dealState === 'buyer_marked_deposit_paid') {
                         btn = `<button class="btn-blue" onclick="acceptDeal('${deal.id}')">Accept Deal (Escrow Received)</button>`;
                     } else if (deal.dealState === 'seller_accepted') {
                         btn = `<button class="btn-blue" onclick="confirmDeal('${deal.id}')">Confirm & Lock Deal</button>`;
                     } else if (deal.dealState === 'deal_locked') {
-                        btn = `<span style="color:#2e7d32; font-weight:bold;">✅ Locked! Identities Revealed.</span>`;
+                        btn = `<span style="color:#2e7d32; font-weight:bold;">✅ Deal Locked!</span>`;
                     }
                 }
 
-                // Show Identities only if locked
-                let identityInfo = "";
-                if (deal.dealState === 'deal_locked') {
-                    identityInfo = `
-                        <div style="margin-top: 10px; padding: 10px; background: #e8f5e9; border-radius: 5px;">
-                            <b>Seller:</b> ${escapeHTML(deal.sellerName)} (${escapeHTML(deal.sellerPhone)})<br>
-                            <b>Buyer:</b> ${escapeHTML(deal.buyerName)} (${escapeHTML(deal.buyerPhone)})
+                // SHOW BANK DETAILS IF PAID
+                let bankInfo = "";
+                if (deal.bankName && deal.transactionRef) {
+                    bankInfo = `
+                        <div class="bank-details">
+                            <b>🏦 Bank:</b> ${escapeHTML(deal.bankName)}<br>
+                            <b>🔢 Ref No:</b> ${escapeHTML(deal.transactionRef)}
                         </div>
                     `;
                 }
@@ -355,45 +201,41 @@
                 <div class="card" style="border-left-color: ${deal.dealState === 'deal_locked' ? '#7b1fa2' : '#f57c00'};">
                     <b>Status:</b> ${escapeHTML(deal.dealState.toUpperCase().replace(/_/g, ' '))}<br>
                     <b>Product:</b> ${escapeHTML(deal.product)} | <b>Qty:</b> ${deal.quantity}kg<br>
-                    <b>Total Value:</b> ${deal.dealValue} ETB | <b>Escrow:</b> ${deal.escrowAmount} ETB
-                    ${identityInfo}
+                    <b>Escrow Amount:</b> ${deal.escrowAmount} ETB
+                    ${bankInfo}
                     <div style="margin-top:15px;">${btn}</div>
                 </div>`;
             }).join('');
         });
     }
 
-    // Initial load of deals
     loadDeals();
 
     // ================= ACTION BUTTONS =================
-    window.payEscrow = (id) => {
-        const fd = new FormData();
-        fd.append('depositReference', 'BANK-REF-' + Math.floor(Math.random() * 100000));
-        fd.append('proof', new Blob(['fake data'], { type: 'image/jpeg' }), 'proof.jpg');
-        
+    window.payEscrow = async (id) => {
+        const bankName = prompt("Enter the Bank Name you used for transfer (e.g., CBE, Awash):");
+        if (!bankName) return;
+
+        const transactionRef = prompt("Enter the Transaction Reference Number from your receipt:");
+        if (!transactionRef) return;
+
         fetch(`${API}/deals/${id}/escrow/mark-paid`, { 
             method: 'POST', 
-            headers: { 'Authorization': `Bearer ${token}` }, 
-            body: fd 
+            headers: headers,
+            body: JSON.stringify({ bankName, transactionRef })
         }).then(res => {
             if (res.ok) { 
-                showMsg("Deposit marked! Waiting for Seller to accept."); 
+                showMsg("Payment details submitted! Waiting for Seller."); 
                 loadDeals(); 
             } else {
-                showMsg("Failed to mark deposit.", true);
+                showMsg("Failed to submit payment details.", true);
             }
         });
     };
 
     window.acceptDeal = (id) => {
         fetch(`${API}/deals/${id}/accept`, { method: 'POST', headers }).then(res => {
-            if (res.ok) {
-                showMsg("Deal accepted. Please confirm to lock.");
-                loadDeals();
-            } else {
-                showMsg("Failed to accept deal.", true);
-            }
+            if (res.ok) { showMsg("Deal accepted. Please confirm to lock."); loadDeals(); }
         });
     };
 
@@ -401,7 +243,7 @@
         fetch(`${API}/deals/${id}/confirm`, { method: 'POST', headers }).then(async res => {
             const data = await res.json();
             if (data.data && data.data.dealState === 'deal_locked') {
-                showMsg("Deal Fully Locked! Identities are now revealed.");
+                showMsg("Deal Fully Locked! Identities revealed.");
             } else {
                 showMsg("Your confirmation saved. Waiting for the other party.");
             }
