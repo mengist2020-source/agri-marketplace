@@ -1,34 +1,21 @@
-# =========================
-# 1. Dependencies
-# =========================
 node_modules/
 npm-debug.log
 yarn-debug.log
 yarn-error.log
 
-# =========================
-# 2. Environment Variables
-# =========================
-# NEVER push this file to GitHub (It has your DB password and Bot Token)
+# Environment Variables
 .env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 
-# NOTE: Do NOT ignore .env.example. That file should be pushed so others know what variables to use.
-
-# =========================
-# 3. OS & Editor Files
-# =========================
+# OS & Editor Files
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
 
-# =========================
-# 4. Prisma (Since you switched to Sequelize)
-# =========================
-# If you completely deleted the prisma folder, you don't need this line.
-# But if you still have a generated prisma folder, ignore it:
-/generated/prisma 
+# Uploads (Keep the folder, but ignore files inside it)
+uploads/*
+!uploads/.gitkeep
