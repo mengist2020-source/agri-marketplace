@@ -1,21 +1,25 @@
-export function serializeDeal(deal, forRole) {
-  const isLocked = !!deal.dealLockedAt;
-  const showRealInfo = isLocked || forRole === 'admin';
+function serializeDeal(deal, role) {
+    const isLocked = deal.dealState === 'deal_locked';
 
-  return {
-    id: deal.id,
-    dealState: deal.dealState,
-    quantity: deal.quantity,
-    dealValue: Number(deal.dealValue),
-    escrowAmount: Number(deal.escrowAmount),
-    product: deal.post?.product,
-    sellerId: deal.post?.seller.codedId,
-    buyerId: deal.buyer.codedId,
-    sellerName: showRealInfo ? deal.post?.seller.fullName : undefined,
-    sellerPhone: showRealInfo ? deal.post?.seller.phone : undefined,
-    buyerName: showRealInfo ? deal.buyer.fullName : undefined,
-    buyerPhone: showRealInfo ? deal.buyer.phone : undefined,
-    depositRef: deal.depositRef,
-    dealLockedAt: deal.dealLockedAt
-  };
+    return {
+        id: deal.id,
+        product: deal.post.product,
+        quantity: deal.quantity,
+        dealValue: deal.dealValue,
+        escrowAmount: deal.escrowAmount,
+        dealState: deal.dealState,
+        
+        // Only reveal real names and phones if the deal is locked
+        sellerId: deal.post.sellerId,
+        sellerName: isLocked ? deal.post.seller.name : null,
+        sellerPhone: isLocked ? deal.post.seller.phone : null,
+        
+        buyerId: deal.buyerId,
+        buyerName: isLocked ? deal.buyer.name : null,
+        buyerPhone: isLocked ? deal.buyer.phone : null,
+        
+        createdAt: deal.createdAt
+    };
 }
+
+module.exports = { serializeDeal };
