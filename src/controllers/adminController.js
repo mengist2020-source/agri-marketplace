@@ -3,7 +3,6 @@ const jwt = require('jsonwebtoken');
 const prisma = require('../db');
 const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_for_dev';
 
-// 1. Login
 exports.login = async (req, res) => {
     try {
         const { phone, password } = req.body;
@@ -18,25 +17,13 @@ exports.login = async (req, res) => {
             return res.status(403).json({ error: "Your account is pending Admin approval. Please check back later." });
         }
         
-        const token = jwt.sign(
-            { userId: user.id, role: user.role, codedId: user.codedId }, 
-            JWT_SECRET, 
-            { expiresIn: '1d' }
-        );
-        
-        res.status(200).json({ 
-            token, 
-            role: user.role, 
-            name: user.name, 
-            codedId: user.codedId 
-        });
+        const token = jwt.sign({ userId: user.id, role: user.role, codedId: user.codedId }, JWT_SECRET, { expiresIn: '1d' });
+        res.status(200).json({ token, role: user.role, name: user.name, codedId: user.codedId });
     } catch (error) { 
-        console.error("Login Error:", error);
         res.status(500).json({ error: "Internal server error." }); 
     }
 };
 
-// 2. Fetch Users
 exports.getUsers = async (req, res) => {
     try {
         const users = await prisma.user.findMany({ orderBy: { createdAt: 'desc' } });
@@ -44,18 +31,15 @@ exports.getUsers = async (req, res) => {
     } catch (error) { res.status(500).json({ error: "Failed to fetch users." }); }
 };
 
-// 3. Approve User & Generate ID (Collision Proof)
 exports.approveUser = async (req, res) => {
     try {
         const user = await prisma.user.findUnique({ where: { id: Number(req.params.id) } });
         if (!user) return res.status(404).json({ error: "User not found" });
 
-        // Assign the correct prefix based on role
-        let prefix = 'B'; // Default to Buyer
+        let prefix = 'B'; 
         if (user.role === 'Seller') prefix = 'S';
         if (user.role === 'Admin') prefix = 'A'; 
 
-        // 🟢 THE FIX: Loop through numbers until we find an unused ID
         let nextNum = 1;
         let codedId = "";
         let isUnique = false;
@@ -63,11 +47,7 @@ exports.approveUser = async (req, res) => {
         while (!isUnique) {
             codedId = `${prefix}-${String(nextNum).padStart(4, '0')}`;
             const existing = await prisma.user.findUnique({ where: { codedId } });
-            if (!existing) {
-                isUnique = true;
-            } else {
-                nextNum++;
-            }
+            if (!existing) { isUnique = true; } else { nextNum++; }
         }
 
         const updated = await prisma.user.update({
@@ -76,54 +56,37 @@ exports.approveUser = async (req, res) => {
         });
         res.json({ ok: true, data: updated });
     } catch (error) { 
-        console.error("Approve Error:", error);
         res.status(500).json({ error: error.message }); 
     }
 };
 
-// 4. Fetch Posts
 exports.getPosts = async (req, res) => {
     try {
-        const posts = await prisma.post.findMany({ 
-            include: { seller: { select: { name: true, codedId: true } } },
-            orderBy: { createdAt: 'desc' } 
-        });
+        const posts = await prisma.post.findMany({ include: { seller: { select: { name: true, codedId: true } } }, orderBy: { createdAt: 'desc' } });
         res.status(200).json(posts);
     } catch (error) { res.status(500).json({ error: "Failed to fetch posts." }); }
 };
 
-// 5. Approve Post
 exports.approvePost = async (req, res) => {
     try {
-        const post = await prisma.post.update({
-            where: { id: Number(req.params.id) },
-            data: { status: 'live' }
-        });
+        const post = await prisma.post.update({ where: { id: Number(req.params.id) }, data: { status: 'live' } });
         res.json({ ok: true, data: post });
     } catch (error) { res.status(500).json({ error: error.message }); }
 };
 
-// 6. Fetch Deals
 exports.getDeals = async (req, res) => {
     try {
         const deals = await prisma.dealRequest.findMany({
-            include: { 
-                post: { select: { product: true } },
-                buyer: { select: { name: true, codedId: true } }
-            },
+            include: { post: { select: { product: true } }, buyer: { select: { name: true, codedId: true } } },
             orderBy: { createdAt: 'desc' }
         });
         res.status(200).json(deals);
     } catch (error) { res.status(500).json({ error: "Failed to fetch deals." }); }
 };
 
-// 7. Approve Deal
 exports.approveDeal = async (req, res) => {
     try {
-        const deal = await prisma.dealRequest.update({
-            where: { id: Number(req.params.id) },
-            data: { adminApproved: true }
-        });
+        const deal = await prisma.dealRequest.update({ where: { id: Number(req.params.id) }, data: { adminApproved: true } });
         res.json({ ok: true, data: deal });
     } catch (error) { res.status(500).json({ error: error.message }); }
 };
