@@ -9,27 +9,19 @@
         .header { display: flex; justify-content: space-between; align-items: center; background: #1a5e20; color: white; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; }
         .header h1 { margin: 0; font-size: 18px; }
         .logout-btn { background: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; }
-        
-        /* Tabs */
         .tabs { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px; }
         .tab-btn { padding: 10px 15px; background: #e0e0e0; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 14px; white-space: nowrap; }
         .tab-btn.active { background: #1a5e20; color: white; }
-        
-        /* Card Layout (Mobile Friendly) */
         .container { max-width: 800px; margin: auto; }
         .card-list { display: flex; flex-direction: column; gap: 15px; }
-        
         .card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); border-left: 5px solid #1a5e20; }
         .card.pending { border-left-color: #f0ad4e; }
-        
         .card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 10px; font-weight: bold; font-size: 16px; }
         .card-body { font-size: 14px; color: #444; line-height: 1.6; margin-bottom: 15px; }
-        
         .badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; color: white; }
         .bg-Pending { background-color: #f0ad4e; }
         .bg-Approved, .bg-live { background-color: #28a745; }
         .bg-requested { background-color: #007bff; }
-        
         .btn-approve { width: 100%; background: #007bff; color: white; border: none; padding: 12px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px; transition: 0.2s; }
         .btn-approve:hover { background: #0056b3; }
     </style>
@@ -39,30 +31,16 @@
         <h1>AgriBridge Admin</h1>
         <button onclick="logout()" class="logout-btn">Logout</button>
     </div>
-    
     <div class="tabs">
         <button class="tab-btn active" onclick="showTab('usersTab', this)">1. Pending Users</button>
         <button class="tab-btn" onclick="showTab('postsTab', this)">2. Pending Posts</button>
         <button class="tab-btn" onclick="showTab('dealsTab', this)">3. Pending Deals</button>
     </div>
-
     <div class="container">
-        <!-- USERS TAB -->
-        <div id="usersTab">
-            <div id="usersBody" class="card-list"></div>
-        </div>
-
-        <!-- POSTS TAB -->
-        <div id="postsTab" style="display:none;">
-            <div id="postsBody" class="card-list"></div>
-        </div>
-
-        <!-- DEALS TAB -->
-        <div id="dealsTab" style="display:none;">
-            <div id="dealsBody" class="card-list"></div>
-        </div>
+        <div id="usersTab"><div id="usersBody" class="card-list"></div></div>
+        <div id="postsTab" style="display:none;"><div id="postsBody" class="card-list"></div></div>
+        <div id="dealsTab" style="display:none;"><div id="dealsBody" class="card-list"></div></div>
     </div>
-
 <script>
     const token = localStorage.getItem('adminToken');
     if (!token) window.location.replace('/admin-login.html');
@@ -79,24 +57,16 @@
         document.getElementById(tabId).style.display = 'block';
     }
 
-    // Create HTML safely
     function createCard(title, detailsHtml, status, actionBtn = null) {
         const div = document.createElement('div');
         const isPending = status === 'Pending' || status === 'requested';
         div.className = `card ${isPending ? 'pending' : ''}`;
-        
         const badgeClass = status === 'live' ? 'Approved' : status;
-        
         let actionHtml = actionBtn ? `<button class="btn-approve" onclick="${actionBtn.onClick}">${actionBtn.text}</button>` : '';
 
         div.innerHTML = `
-            <div class="card-header">
-                <span>${title}</span>
-                <span class="badge bg-${badgeClass}">${status}</span>
-            </div>
-            <div class="card-body">
-                ${detailsHtml}
-            </div>
+            <div class="card-header"><span>${title}</span><span class="badge bg-${badgeClass}">${status}</span></div>
+            <div class="card-body">${detailsHtml}</div>
             ${actionHtml}
         `;
         return div;
@@ -112,22 +82,11 @@
             
             users.forEach(u => {
                 const userStatus = u.status || 'Pending'; 
-                
                 let action = null;
                 if (userStatus === 'Pending') {
-                    action = { 
-                        text: '✅ Approve User', 
-                        onClick: `window.approveUser(${u.id})`
-                    };
+                    action = { text: '✅ Approve User', onClick: `window.approveUser(${u.id})` };
                 }
-                
-                const details = `
-                    <b>Name:</b> ${u.name}<br>
-                    <b>Role:</b> ${u.role}<br>
-                    <b>Phone:</b> ${u.phone}<br>
-                    <b>System ID:</b> ${u.codedId || 'Not Assigned'}
-                `;
-                
+                const details = `<b>Name:</b> ${u.name}<br><b>Role:</b> ${u.role}<br><b>Phone:</b> ${u.phone}<br><b>System ID:</b> ${u.codedId || 'Not Assigned'}`;
                 container.appendChild(createCard(u.name, details, userStatus, action));
             });
         } catch (err) { console.error(err); }
@@ -142,22 +101,11 @@
             
             posts.forEach(p => {
                 const postStatus = p.status || 'Pending';
-                
                 let action = null;
                 if (postStatus === 'Pending') {
-                    action = { 
-                        text: '✅ Approve Post', 
-                        onClick: `window.approvePost(${p.id})`
-                    };
+                    action = { text: '✅ Approve Post', onClick: `window.approvePost(${p.id})` };
                 }
-                
-                const details = `
-                    <b>Seller:</b> ${p.seller.codedId || p.seller.name}<br>
-                    <b>Product:</b> ${p.product} (${p.grade})<br>
-                    <b>Price:</b> ${p.price} ETB/kg<br>
-                    <b>Stock:</b> ${p.onHandStock}kg
-                `;
-                
+                const details = `<b>Seller:</b> ${p.seller.codedId || p.seller.name}<br><b>Product:</b> ${p.product} (${p.grade})<br><b>Price:</b> ${p.price} ETB/kg<br><b>Stock:</b> ${p.onHandStock}kg`;
                 container.appendChild(createCard(p.product, details, postStatus === 'live' ? 'live' : 'Pending', action));
             });
         } catch (err) { console.error(err); }
@@ -173,55 +121,31 @@
             deals.forEach(d => {
                 let statusText = d.adminApproved ? 'Approved' : 'Pending Review';
                 let action = null;
-                
                 if (!d.adminApproved) {
-                    action = { 
-                        text: '✅ Approve Offer', 
-                        onClick: `window.approveDeal(${d.id})`
-                    };
+                    action = { text: '✅ Approve Offer', onClick: `window.approveDeal(${d.id})` };
                 }
-                
-                const details = `
-                    <b>Buyer:</b> ${d.buyer.codedId || d.buyer.name}<br>
-                    <b>Product:</b> ${d.post.product}<br>
-                    <b>Total Value:</b> ${d.dealValue} ETB<br>
-                    <b>Escrow (10%):</b> ${d.escrowAmount} ETB
-                `;
-                
+                const details = `<b>Buyer:</b> ${d.buyer.codedId || d.buyer.name}<br><b>Product:</b> ${d.post.product}<br><b>Total Value:</b> ${d.dealValue} ETB<br><b>Escrow (10%):</b> ${d.escrowAmount} ETB`;
                 container.appendChild(createCard(d.post.product, details, statusText === 'Approved' ? 'Approved' : 'Pending', action));
             });
         } catch (err) { console.error(err); }
     }
 
-    // 🟢 ACTION HANDLERS WITH ERROR ALERTS
     window.approveUser = async (id) => {
         const res = await fetch(`/api/admin/approve-user/${id}`, { method: 'PUT', headers });
-        if (!res.ok) {
-            const data = await res.json();
-            alert("Error: " + (data.error || "Failed to approve user"));
-        }
+        if (!res.ok) { const data = await res.json(); alert("Error: " + (data.error || "Failed to approve user")); }
         loadUsers(); 
     };
-
     window.approvePost = async (id) => {
         const res = await fetch(`/api/admin/approve-post/${id}`, { method: 'PUT', headers });
-        if (!res.ok) {
-            const data = await res.json();
-            alert("Error: " + (data.error || "Failed to approve post"));
-        }
+        if (!res.ok) { const data = await res.json(); alert("Error: " + (data.error || "Failed to approve post")); }
         loadPosts(); 
     };
-
     window.approveDeal = async (id) => {
         const res = await fetch(`/api/admin/approve-deal/${id}`, { method: 'PUT', headers });
-        if (!res.ok) {
-            const data = await res.json();
-            alert("Error: " + (data.error || "Failed to approve deal"));
-        }
+        if (!res.ok) { const data = await res.json(); alert("Error: " + (data.error || "Failed to approve deal")); }
         loadDeals(); 
     };
 
-    // Load all data on start
     loadUsers();
     loadPosts();
     loadDeals();
