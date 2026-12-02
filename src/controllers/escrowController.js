@@ -2,8 +2,7 @@ const prisma = require('../db');
 
 exports.markDepositPaid = async (req, res) => {
     try {
-        // Note: req.file.buffer contains the file in memory. 
-        // For now, we use a dummy URL. (Next step would be uploading this buffer to Cloudinary).
+        // req.file.buffer holds the file. For now, we use a dummy URL.
         const proofUrl = req.file ? 'https://dummyimage.com/600x400/000/fff&text=Proof+Uploaded' : 'No proof uploaded';
 
         const deal = await prisma.dealRequest.update({
