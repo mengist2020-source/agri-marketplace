@@ -3,40 +3,86 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registration</title>
+    <title>Register - AgriBridge Ethiopia</title>
     <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; }
-        .container { max-width: 400px; margin: auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
-        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        /* Eye-catching gradient background */
+        body { 
+            font-family: Arial, sans-serif; 
+            background: linear-gradient(135deg, #e8f5e9 0%, #ffffff 100%);
+            min-height: 100vh;
+            padding: 40px 20px; 
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        /* Logo styling with animation */
+        .logo-container {
+            text-align: center;
+            margin-bottom: 20px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+        .logo-container img {
+            width: 160px;
+            height: auto;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(26, 94, 32, 0.15);
+            background: white;
+            padding: 5px;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .container { 
+            max-width: 400px; 
+            width: 100%;
+            background: white; 
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08); 
+        }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
         .row { display: flex; gap: 10px; }
         .row select { flex: 1; }
         .row input { flex: 2; }
-        button { width: 100%; padding: 12px; background-color: #1a5e20; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        button { width: 100%; padding: 14px; background-color: #1a5e20; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: 0.3s; }
         button:hover { background-color: #144a19; }
         .error-msg { color: red; text-align: center; margin-top: 15px; font-weight: bold; font-size: 14px; }
         .login-link { display: block; text-align: center; margin-top: 20px; color: #0056b3; text-decoration: none; font-size: 14px;}
+        .login-link:hover { text-decoration: underline; }
     </style>
 </head>
 <body>
-<div class="container">
-    <form id="registerForm">
-        <input type="text" name="name" placeholder="Full Name" required>
-        <input type="text" name="tradeLicense" placeholder="Trade License Number" required>
-        <input type="text" name="tinNumber" placeholder="TIN (10 digits)" pattern="\d{10}" minlength="10" maxlength="10" title="TIN must be exactly 10 digits." required>
-        <div class="row">
-            <select name="role" required>
-                <option value="Buyer">Buyer</option>
-                <option value="Seller">Seller</option>
-            </select>
-            <input type="text" name="city" placeholder="City (e.g. Adama)" required>
-        </div>
-        <input type="text" name="phone" placeholder="Phone Number" required>
-        <input type="password" name="password" placeholder="Password" required>
-        <button type="submit">Register</button>
-        <div id="errorMessage" class="error-msg"></div>
-    </form>
-    <a href="/admin-login.html" class="login-link">Admin Login</a>
-</div>
+
+    <!-- Logo Added Here -->
+    <div class="logo-container">
+        <img src="/logo.jpg" alt="AgriBridge Ethiopia">
+    </div>
+
+    <div class="container">
+        <form id="registerForm">
+            <input type="text" name="name" placeholder="Full Name" required>
+            <input type="text" name="tradeLicense" placeholder="Trade License Number" required>
+            <input type="text" name="tinNumber" placeholder="TIN (10 digits)" pattern="\d{10}" minlength="10" maxlength="10" title="TIN must be exactly 10 digits." required>
+            <div class="row">
+                <select name="role" required>
+                    <option value="Buyer">Buyer</option>
+                    <option value="Seller">Seller</option>
+                </select>
+                <input type="text" name="city" placeholder="City (e.g. Adama)" required>
+            </div>
+            <input type="text" name="phone" placeholder="Phone Number" required>
+            <input type="password" name="password" placeholder="Password" required>
+            <button type="submit">Register</button>
+            <div id="errorMessage" class="error-msg"></div>
+        </form>
+        <a href="/admin-login.html" class="login-link">System Login</a>
+    </div>
+
 <script>
     document.getElementById('registerForm').addEventListener('submit', async (e) => {
         e.preventDefault(); 
