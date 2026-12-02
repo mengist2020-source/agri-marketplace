@@ -1,10 +1,14 @@
-export function calculateEscrow(dealValue) {
-  return Math.max(Number((dealValue * 0.10).toFixed(2)), 500);
+function calculateEscrow(dealValue) {
+    // Example: 10% escrow deposit
+    return Number((dealValue * 0.10).toFixed(2));
 }
 
-export function calculateCommissions(dealValue) {
-  // 1% total for platform, split 50/50
-  const total = Number((dealValue * 0.01).toFixed(2));
-  const perSide = Number((total / 2).toFixed(2));
-  return { buyer: perSide, seller: perSide, total };
+function calculateCommissions(dealValue) {
+    // Example: 2% buyer commission, 2% seller commission
+    return {
+        buyer: Number((dealValue * 0.02).toFixed(2)),
+        seller: Number((dealValue * 0.02).toFixed(2))
+    };
 }
+
+module.exports = { calculateEscrow, calculateCommissions };
