@@ -2,7 +2,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const prisma = require('../db');
 
-const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_for_dev';
 
 exports.login = async (req, res) => {
     try {
@@ -20,7 +20,6 @@ exports.login = async (req, res) => {
             return res.status(401).json({ error: "Invalid credentials." });
         }
 
-        // Create Token
         const token = jwt.sign(
             { userId: user.id, role: user.role }, 
             JWT_SECRET, 
@@ -46,7 +45,6 @@ exports.getUsers = async (req, res) => {
         });
         res.status(200).json(users);
     } catch (error) {
-        console.error("Error fetching users:", error);
         res.status(500).json({ error: "Failed to fetch users." });
     }
 };
