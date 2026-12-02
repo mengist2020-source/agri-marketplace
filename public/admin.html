@@ -3,113 +3,182 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard</title>
+    <title>Admin Control Center</title>
     <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; margin: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f4f9; padding: 20px; margin: 0; }
         .header { display: flex; justify-content: space-between; align-items: center; background: #1a5e20; color: white; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; }
         .header h1 { margin: 0; font-size: 20px; }
-        .logout-btn { background: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 14px;}
-        .logout-btn:hover { background: #c82333; }
-        .container { max-width: 1000px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
-        th { background-color: #f8f9fa; color: #333; }
-        tr:hover { background-color: #f1f1f1; }
-        .role-badge { padding: 5px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; color: white; }
-        .role-Buyer { background-color: #007bff; }
-        .role-Seller { background-color: #28a745; }
-        .role-Admin { background-color: #6f42c1; }
-        .loading { text-align: center; font-size: 18px; color: #555; margin-top: 20px; }
-        .error { color: red; text-align: center; margin-top: 20px; }
+        .logout-btn { background: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; }
+        .tab-btn { padding: 10px 20px; background: #e0e0e0; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; white-space: nowrap; }
+        .tab-btn.active { background: #1a5e20; color: white; }
+        .container { max-width: 1100px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; font-size: 14px; }
+        th { background-color: #f8f9fa; font-weight: bold; }
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; color: white; }
+        .bg-Pending { background-color: #f0ad4e; }
+        .bg-Approved, .bg-live { background-color: #28a745; }
+        .bg-requested { background-color: #007bff; }
+        .btn-approve { background: #007bff; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-approve:hover { background: #0056b3; }
     </style>
 </head>
 <body>
     <div class="header">
-        <h1>Admin Dashboard - Registered Users</h1>
+        <h1>AgriBridge Admin</h1>
         <button onclick="logout()" class="logout-btn">Logout</button>
     </div>
-    <div class="container">
-        <div id="loadingMessage" class="loading">Loading users...</div>
-        <div id="errorMessage" class="error"></div>
-        
-        <table id="usersTable" style="display: none;">
-            <thead>
-                <tr>
-                    <th>ID</th><th>Name</th><th>Trade License</th><th>TIN (10 Digits)</th><th>Role</th><th>City</th><th>Phone</th>
-                </tr>
-            </thead>
-            <tbody id="usersBody"></tbody>
-        </table>
+    
+    <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('usersTab', this)">1. Pending Users</button>
+        <button class="tab-btn" onclick="showTab('postsTab', this)">2. Pending Posts</button>
+        <button class="tab-btn" onclick="showTab('dealsTab', this)">3. Pending Deals</button>
     </div>
 
-    <script>
-        function logout() {
-            localStorage.removeItem('adminToken');
-            window.location.replace('/admin-login.html');
-        }
+    <div class="container">
+        <!-- USERS TAB -->
+        <div id="usersTab">
+            <table>
+                <thead><tr><th>Date</th><th>Name</th><th>Role</th><th>Status</th><th>System ID</th><th>Action</th></tr></thead>
+                <tbody id="usersBody"></tbody>
+            </table>
+        </div>
 
-        document.addEventListener('DOMContentLoaded', async () => {
-            const token = localStorage.getItem('adminToken');
-            if (!token) return logout();
+        <!-- POSTS TAB -->
+        <div id="postsTab" style="display:none;">
+            <table>
+                <thead><tr><th>Date</th><th>Seller</th><th>Product</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="postsBody"></tbody>
+            </table>
+        </div>
 
-            try {
-                const response = await fetch('/api/admin/users', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                
-                if (response.status === 401 || response.status === 403) return logout();
+        <!-- DEALS TAB -->
+        <div id="dealsTab" style="display:none;">
+            <table>
+                <thead><tr><th>Date</th><th>Buyer</th><th>Product</th><th>Value</th><th>Approval Status</th><th>Action</th></tr></thead>
+                <tbody id="dealsBody"></tbody>
+            </table>
+        </div>
+    </div>
 
-                let users = [];
-                try { users = await response.json(); } catch(e){}
+<script>
+    const token = localStorage.getItem('adminToken');
+    if (!token) window.location.replace('/admin-login.html');
+    const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
 
-                if (!response.ok) throw new Error('Failed to fetch data.');
+    function logout() { localStorage.removeItem('adminToken'); window.location.replace('/admin-login.html'); }
+    
+    function showTab(tabId, btnElement) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btnElement.classList.add('active');
+        document.getElementById('usersTab').style.display = 'none';
+        document.getElementById('postsTab').style.display = 'none';
+        document.getElementById('dealsTab').style.display = 'none';
+        document.getElementById(tabId).style.display = 'block';
+    }
 
-                document.getElementById('loadingMessage').style.display = 'none';
-                document.getElementById('usersTable').style.display = 'table';
-                const tbody = document.getElementById('usersBody');
-
-                if (users.length === 0) {
-                    const tr = document.createElement('tr');
-                    const td = document.createElement('td');
-                    td.colSpan = 7;
-                    td.style.textAlign = 'center';
-                    td.textContent = 'No users registered yet.';
-                    tr.appendChild(td);
-                    tbody.appendChild(tr);
-                    return;
-                }
-
-                // SECURE DOM RENDERING (Prevents XSS)
-                users.forEach(user => {
-                    const tr = document.createElement('tr');
-                    
-                    const idTd = document.createElement('td'); idTd.textContent = user.id;
-                    const nameTd = document.createElement('td'); nameTd.textContent = user.name;
-                    const licTd = document.createElement('td'); licTd.textContent = user.tradeLicense;
-                    const tinTd = document.createElement('td'); 
-                    const strong = document.createElement('strong'); strong.textContent = user.tinNumber;
-                    tinTd.appendChild(strong);
-                    
-                    const roleTd = document.createElement('td');
-                    const badge = document.createElement('span');
-                    const safeRole = ['Admin', 'Buyer', 'Seller'].includes(user.role) ? user.role : 'Buyer';
-                    badge.className = `role-badge role-${safeRole}`;
-                    badge.textContent = safeRole;
-                    roleTd.appendChild(badge);
-
-                    const cityTd = document.createElement('td'); cityTd.textContent = user.city;
-                    const phoneTd = document.createElement('td'); phoneTd.textContent = user.phone;
-
-                    tr.appendChild(idTd); tr.appendChild(nameTd); tr.appendChild(licTd); 
-                    tr.appendChild(tinTd); tr.appendChild(roleTd); tr.appendChild(cityTd); tr.appendChild(phoneTd);
-                    tbody.appendChild(tr);
-                });
-
-            } catch (error) {
-                document.getElementById('loadingMessage').style.display = 'none';
-                document.getElementById('errorMessage').innerText = error.message;
-            }
+    // Helper to build safe DOM elements
+    function createRow(cells, actionBtn = null) {
+        const tr = document.createElement('tr');
+        cells.forEach(cell => {
+            const td = document.createElement('td');
+            if (cell && cell.html) td.innerHTML = cell.html;
+            else td.textContent = cell || '';
+            tr.appendChild(td);
         });
-    </script>
+        
+        const actionTd = document.createElement('td');
+        if (actionBtn) {
+            const btn = document.createElement('button');
+            btn.className = 'btn-approve';
+            btn.textContent = actionBtn.text;
+            btn.onclick = actionBtn.onClick;
+            actionTd.appendChild(btn);
+        }
+        tr.appendChild(actionTd);
+        return tr;
+    }
+
+    async function loadUsers() {
+        try {
+            const res = await fetch('/api/admin/users', { headers });
+            if (res.status === 401) return logout();
+            const users = await res.json();
+            const tbody = document.getElementById('usersBody');
+            tbody.innerHTML = '';
+            
+            users.forEach(u => {
+                let action = null;
+                if (u.status === 'Pending') {
+                    action = { 
+                        text: 'Approve User', 
+                        onClick: async () => {
+                            await fetch(`/api/admin/approve-user/${u.id}`, { method: 'PUT', headers });
+                            loadUsers(); 
+                        }
+                    };
+                }
+                const badge = `<span class="badge bg-${u.status}">${u.status}</span>`;
+                tbody.appendChild(createRow([new Date(u.createdAt).toLocaleDateString(), u.name, u.role, { html: badge }, u.codedId || '-'], action));
+            });
+        } catch (err) { console.error(err); }
+    }
+
+    async function loadPosts() {
+        try {
+            const res = await fetch('/api/admin/posts', { headers });
+            const posts = await res.json();
+            const tbody = document.getElementById('postsBody');
+            tbody.innerHTML = '';
+            
+            posts.forEach(p => {
+                let action = null;
+                if (p.status === 'Pending') {
+                    action = { 
+                        text: 'Approve Post', 
+                        onClick: async () => {
+                            await fetch(`/api/admin/approve-post/${p.id}`, { method: 'PUT', headers });
+                            loadPosts(); 
+                        }
+                    };
+                }
+                const badge = `<span class="badge bg-${p.status === 'live' ? 'Approved' : 'Pending'}">${p.status}</span>`;
+                tbody.appendChild(createRow([new Date(p.createdAt).toLocaleDateString(), p.seller.codedId, p.product, `${p.price} ETB`, { html: badge }], action));
+            });
+        } catch (err) { console.error(err); }
+    }
+
+    async function loadDeals() {
+        try {
+            const res = await fetch('/api/admin/deals', { headers });
+            const deals = await res.json();
+            const tbody = document.getElementById('dealsBody');
+            tbody.innerHTML = '';
+            
+            deals.forEach(d => {
+                let action = null;
+                let statusText = d.adminApproved ? 'Approved' : 'Pending Review';
+                
+                if (!d.adminApproved) {
+                    action = { 
+                        text: 'Approve Offer', 
+                        onClick: async () => {
+                            await fetch(`/api/admin/approve-deal/${d.id}`, { method: 'PUT', headers });
+                            loadDeals(); 
+                        }
+                    };
+                }
+                const badge = `<span class="badge bg-${d.adminApproved ? 'Approved' : 'Pending'}">${statusText}</span>`;
+                tbody.appendChild(createRow([new Date(d.createdAt).toLocaleDateString(), d.buyer.codedId, d.post.product, `${d.dealValue} ETB`, { html: badge }], action));
+            });
+        } catch (err) { console.error(err); }
+    }
+
+    // Load all data on start
+    loadUsers();
+    loadPosts();
+    loadDeals();
+</script>
 </body>
 </html>
