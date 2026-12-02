@@ -8,8 +8,12 @@ function serializeDeal(deal, role) {
         dealValue: deal.dealValue,
         escrowAmount: deal.escrowAmount,
         dealState: deal.dealState,
+        adminApproved: deal.adminApproved,
         
-        // Only reveal real names and phones if the deal is locked
+        // 🟢 NEW: Send Bank Details
+        bankName: deal.bankName,
+        transactionRef: deal.transactionRef,
+        
         sellerId: deal.post.sellerId,
         sellerName: isLocked ? deal.post.seller.name : null,
         sellerPhone: isLocked ? deal.post.seller.phone : null,
