@@ -22,16 +22,14 @@
     </style>
 </head>
 <body>
-
 <div class="container">
     <div class="header">
         <h2>Welcome, <span id="roleDisplay"></span></h2>
-        <button class="btn-logout" onclick="localStorage.clear(); window.location.href='index.html';">Logout</button>
+        <button class="btn-logout" onclick="localStorage.clear(); window.location.href='/';">Logout</button>
     </div>
-
     <div id="message"></div>
 
-    <!-- ================= SELLER VIEW ================= -->
+    <!-- SELLER VIEW -->
     <div id="sellerView" class="hidden">
         <h3>Post New Item</h3>
         <form id="postForm">
@@ -48,7 +46,7 @@
         </form>
     </div>
 
-    <!-- ================= BUYER VIEW ================= -->
+    <!-- BUYER VIEW -->
     <div id="buyerView" class="hidden">
         <h3>Available Items</h3>
         <div id="buyerItems">Loading...</div>
@@ -61,23 +59,20 @@
         </form>
     </div>
 
-    <!-- ================= DEAL ROOM (All Roles) ================= -->
+    <!-- DEAL ROOM -->
     <h3 style="border-top: 2px solid #eee; padding-top: 20px;">My Deal Room</h3>
     <div id="dealList">Loading...</div>
-
 </div>
 
 <script>
     const API = "/api";
     const token = localStorage.getItem('token');
     const role = localStorage.getItem('role');
-    const codedId = localStorage.getItem('codedId');
 
-    // If no token, or if an admin tries to access this page, send them to the right place
-    if (!token) window.location.href = 'index.html';
-    if (role === 'admin') window.location.href = 'admin.html';
+    if (!token) window.location.replace('/'); // Kick to login if no token
+    if (role === 'Admin') window.location.replace('/admin.html');
 
-    document.getElementById('roleDisplay').innerText = role.toUpperCase() + " (" + (codedId || 'Pending') + ")";
+    document.getElementById('roleDisplay').innerText = role ? role.toUpperCase() : 'USER';
     const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
     const msg = document.getElementById('message');
 
@@ -87,12 +82,19 @@
         setTimeout(() => msg.innerText = "", 5000);
     }
 
-    // --- ROUTING ---
-    if (role === 'seller') document.getElementById('sellerView').classList.remove('hidden');
-    if (role === 'buyer') document.getElementById('buyerView').classList.remove('hidden');
+    // SECURITY: Prevent XSS Injection
+    function escapeHTML(str) {
+        if (!str) return '';
+        return String(str).replace(/[&<>'"]/g, tag => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+        }[tag]));
+    }
 
-    // ================= SELLER =================
-    if (role === 'seller') {
+    if (role === 'Seller') document.getElementById('sellerView').classList.remove('hidden');
+    if (role === 'Buyer') document.getElementById('buyerView').classList.remove('hidden');
+
+    // --- SELLER LOGIC ---
+    if (role === 'Seller') {
         document.getElementById('postForm').onsubmit = (e) => {
             e.preventDefault();
             fetch(`${API}/posts`, {
@@ -112,22 +114,23 @@
         };
     }
 
-    // ================= BUYER =================
-    if (role === 'buyer') {
+    // --- BUYER LOGIC ---
+    if (role === 'Buyer') {
         fetch(`${API}/posts`, { headers }).then(r => r.json()).then(d => {
             if (!d.data || d.data.length === 0) {
                 document.getElementById('buyerItems').innerHTML = "<p>No approved items available.</p>";
                 return;
             }
+            
             document.getElementById('buyerItems').innerHTML = d.data.map(p => `
                 <div class="card">
-                    <b>${p.product}</b> (${p.grade}) - ${p.price} ETB/kg<br>
-                    Stock: ${p.onHandStock}kg | Seller: ${p.seller.codedId}
+                    <b>${escapeHTML(p.product)}</b> (${escapeHTML(p.grade)}) - ${p.price} ETB/kg<br>
+                    Stock: ${p.onHandStock}kg | Location: ${escapeHTML(p.location)}
                 </div>
             `).join('');
             
             document.getElementById('dealItemId').innerHTML = d.data.map(p => 
-                `<option value="${p.id}">${p.product} (${p.price} ETB)</option>`
+                `<option value="${p.id}">${escapeHTML(p.product)} (${p.price} ETB)</option>`
             ).join('');
         });
 
@@ -143,12 +146,12 @@
             }).then(async res => {
                 const data = await res.json();
                 if (res.ok) { showMsg(`Deal created! Escrow needed: ${data.data.escrowAmount} ETB`); e.target.reset(); loadDeals(); }
-                else showMsg(data.error?.message || "Error creating deal", true);
+                else showMsg(data.error || "Error creating deal", true);
             });
         };
     }
 
-    // ================= DEAL ROOM =================
+    // --- DEAL ROOM LOGIC ---
     function loadDeals() {
         fetch(`${API}/deals/my`, { headers }).then(r => r.json()).then(d => {
             if (!d.data || d.data.length === 0) {
@@ -157,9 +160,9 @@
             }
             document.getElementById('dealList').innerHTML = d.data.map(deal => {
                 let btn = "";
-                if (role === 'buyer' && deal.dealState === 'requested') {
+                if (role === 'Buyer' && deal.dealState === 'requested') {
                     btn = `<button onclick="payEscrow('${deal.id}')">Pay 10% Escrow</button>`;
-                } else if (role === 'seller' && deal.dealState === 'buyer_marked_deposit_paid') {
+                } else if (role === 'Seller' && deal.dealState === 'buyer_marked_deposit_paid') {
                     btn = `<button class="btn-blue" onclick="acceptDeal('${deal.id}')">Accept Deal (Escrow Received)</button>`;
                 } else if (deal.dealState === 'seller_accepted') {
                     btn = `<button class="btn-blue" onclick="confirmDeal('${deal.id}')">Confirm & Lock Deal</button>`;
@@ -167,16 +170,11 @@
                     btn = `<span style="color:#2e7d32; font-weight:bold;">✅ Locked! Identities Revealed.</span>`;
                 }
 
-                const sellerInfo = deal.sellerName ? `<br><b>Seller:</b> ${deal.sellerName} (${deal.sellerPhone})` : `<br><b>Seller:</b> ${deal.sellerId} (Hidden)`;
-                const buyerInfo = deal.buyerName ? `<br><b>Buyer:</b> ${deal.buyerName} (${deal.buyerPhone})` : `<br><b>Buyer:</b> ${deal.buyerId} (Hidden)`;
-
                 return `
                 <div class="card" style="border-left-color: ${deal.dealState === 'deal_locked' ? '#7b1fa2' : '#f57c00'};">
-                    <b>Status:</b> ${deal.dealState.toUpperCase().replace(/_/g, ' ')}<br>
-                    <b>Product:</b> ${deal.product} | <b>Qty:</b> ${deal.quantity}kg<br>
+                    <b>Status:</b> ${escapeHTML(deal.dealState.toUpperCase().replace(/_/g, ' '))}<br>
+                    <b>Product:</b> ${escapeHTML(deal.product)} | <b>Qty:</b> ${deal.quantity}kg<br>
                     <b>Total:</b> ${deal.dealValue} ETB | <b>Escrow:</b> ${deal.escrowAmount} ETB
-                    ${sellerInfo}
-                    ${buyerInfo}
                     <div style="margin-top:10px;">${btn}</div>
                 </div>`;
             }).join('');
@@ -210,7 +208,7 @@
     window.confirmDeal = (id) => {
         fetch(`${API}/deals/${id}/confirm`, { method: 'POST', headers }).then(async res => {
             const data = await res.json();
-            if (data.data.dealState === 'deal_locked') {
+            if (data.data && data.data.dealState === 'deal_locked') {
                 showMsg("Deal Fully Locked! Identities are now revealed.");
             } else {
                 showMsg("Your confirmation saved. Waiting for the other party.");
