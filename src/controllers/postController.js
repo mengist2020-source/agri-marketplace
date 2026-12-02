@@ -1,25 +1,33 @@
-const multer = require('multer');
+const prisma = require('../db');
 
-// Store file in memory temporarily
-const storage = multer.memoryStorage();
-
-const fileFilter = (req, file, cb) => {
-  if (
-    file.mimetype === 'image/jpeg' ||
-    file.mimetype === 'image/png' ||
-    file.mimetype === 'application/pdf'
-  ) {
-    cb(null, true);
-  } else {
-    cb(new Error('Invalid file type. Only JPEG, PNG, and PDF are allowed.'), false);
-  }
+exports.getAllPosts = async (req, res) => {
+    try {
+        const posts = await prisma.post.findMany({
+            where: { status: 'live' },
+            include: { seller: { select: { name: true } } }
+        });
+        res.json({ ok: true, data: posts });
+    } catch (error) {
+        res.status(500).json({ error: "Failed to load posts." });
+    }
 };
 
-const upload = multer({
-  storage: storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
-  fileFilter: fileFilter,
-});
-
-// CRITICAL: Export as an object so `const { upload } = require(...)` works
-module.exports = { upload };
+exports.createPost = async (req, res) => {
+    try {
+        const post = await prisma.post.create({
+            data: {
+                product: req.body.product,
+                grade: req.body.grade,
+                price: Number(req.body.price),
+                onHandStock: Number(req.body.onHandStock),
+                pricingModel: req.body.pricingModel,
+                location: req.body.location,
+                sellerId: req.user.userId,
+                status: 'live' 
+            }
+        });
+        res.json({ ok: true, data: post });
+    } catch (error) {
+        res.status(500).json({ error: "Failed to create post." });
+    }
+};
