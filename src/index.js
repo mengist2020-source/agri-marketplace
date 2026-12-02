@@ -3,6 +3,9 @@ const cors = require('cors');
 const path = require('path');
 require('dotenv').config();
 
+// ==========================================
+// 1. IMPORTS
+// ==========================================
 // Controllers
 const authController = require('./controllers/authController');
 const adminController = require('./controllers/adminController');
@@ -16,57 +19,61 @@ const { upload } = require('./middleware/upload');
 
 const app = express();
 
+// ==========================================
+// 2. GLOBAL MIDDLEWARE
+// ==========================================
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, '../public'))); 
 
 // ==========================================
-// DEBUG CHECKS (Look at Render logs for these!)
-// ==========================================
-console.log("--- DEBUGGING IMPORTS ---");
-console.log("authController.register:", typeof authController.register);
-console.log("adminController.login:", typeof adminController.login);
-console.log("adminController.getUsers:", typeof adminController.getUsers);
-console.log("postController.getAllPosts:", typeof postController.getAllPosts);
-console.log("dealController.getMyDeals:", typeof dealController.getMyDeals);
-console.log("requireAuth:", typeof requireAuth);
-console.log("requireRole:", typeof requireRole);
-console.log("upload:", typeof upload);
-console.log("-------------------------");
-
-// ==========================================
-// ROUTES
+// 3. API ROUTES
 // ==========================================
 
-// 1. Auth
+// --- Authentication ---
 app.post('/api/register', authController.register);
-app.post('/api/admin/login', adminController.login);
-console.log("✅ Auth routes loaded");
+app.post('/api/admin/login', adminController.login); // Used for both Admin and Buyers/Sellers
 
-// 2. Admin
+// --- Admin Controls (Protected) ---
+// Users
 app.get('/api/admin/users', requireRole('Admin'), adminController.getUsers);
-console.log("✅ Admin routes loaded");
+app.put('/api/admin/approve-user/:id', requireRole('Admin'), adminController.approveUser);
 
-// 3. Posts
+// Posts
+app.get('/api/admin/posts', requireRole('Admin'), adminController.getPosts);
+app.put('/api/admin/approve-post/:id', requireRole('Admin'), adminController.approvePost);
+
+// Deals
+app.get('/api/admin/deals', requireRole('Admin'), adminController.getDeals);
+app.put('/api/admin/approve-deal/:id', requireRole('Admin'), adminController.approveDeal);
+
+// --- Marketplace (Buyers & Sellers) ---
+// Posts
 app.get('/api/posts', requireAuth, postController.getAllPosts);
 app.post('/api/posts', requireRole('Seller'), postController.createPost);
-console.log("✅ Post routes loaded");
 
-// 4. Deals
+// Deals
 app.post('/api/deals', requireRole('Buyer'), dealController.createDeal);
 app.get('/api/deals/my', requireAuth, dealController.getMyDeals);
 app.post('/api/deals/:id/accept', requireRole('Seller'), dealController.acceptDeal);
 app.post('/api/deals/:id/confirm', requireAuth, dealController.confirmDeal);
-console.log("✅ Deal routes loaded");
 
-// 5. Escrow
+// Escrow (File Upload)
 app.post('/api/deals/:id/escrow/mark-paid', requireRole('Buyer'), upload.single('proof'), escrowController.markDepositPaid);
-console.log("✅ Escrow routes loaded");
 
-// Serve HTML Pages
+// ==========================================
+// 4. SERVE FRONTEND HTML PAGES
+// ==========================================
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, '../public/index.html')));
-console.log("✅ HTML routes loaded");
+app.get('/admin-login.html', (req, res) => res.sendFile(path.join(__dirname, '../public/admin-login.html')));
+app.get('/admin.html', (req, res) => res.sendFile(path.join(__dirname, '../public/admin.html')));
+app.get('/dashboard.html', (req, res) => res.sendFile(path.join(__dirname, '../public/dashboard.html')));
 
+// ==========================================
+// 5. START SERVER
+// ==========================================
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`🚀 Server running securely on port ${PORT}`));
+app.listen(PORT, () => {
+    console.log(`🚀 Server running securely on port ${PORT}`);
+});
