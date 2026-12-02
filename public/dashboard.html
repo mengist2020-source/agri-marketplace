@@ -3,37 +3,152 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - AgriBridge</title>
+    <title>Dashboard - AgriBridge Ethiopia</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
-        body { font-family: 'Poppins', sans-serif; margin: 0; min-height: 100vh; background: #f4f7f6; padding: 20px; display: flex; justify-content: center; box-sizing: border-box; }
-        .container { background: #fff; max-width: 600px; width: 100%; padding: 20px; border-radius: 15px; box-shadow: 0 8px 32px rgba(0,0,0,0.1); }
-        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px; margin-bottom: 20px; }
-        h2 { color: #1b5e20; margin: 0; font-size: 22px; }
-        h3 { color: #2e7d32; font-size: 18px; margin-top: 20px; }
-        .card { background: #f9f9f9; padding: 15px; margin-bottom: 15px; border-left: 4px solid #2e7d32; border-radius: 8px; font-size: 14px; }
-        input, select { width: 100%; padding: 10px; margin: 5px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
-        button { padding: 10px 15px; background-color: #2e7d32; color: white; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 5px; width: 100%; transition: 0.3s; }
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap');
+        
+        /* Eye-catching gradient background matching the rest of the app */
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            margin: 0; 
+            min-height: 100vh; 
+            background: linear-gradient(135deg, #e8f5e9 0%, #ffffff 100%);
+            padding: 30px 20px; 
+            display: flex; 
+            justify-content: center; 
+            box-sizing: border-box; 
+        }
+        
+        .container { 
+            background: #fff; 
+            max-width: 650px; 
+            width: 100%; 
+            padding: 30px; 
+            border-radius: 15px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08); 
+            height: fit-content;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header with Logo */
+        .header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            border-bottom: 2px solid #e0e0e0; 
+            padding-bottom: 15px; 
+            margin-bottom: 25px; 
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-logo {
+            width: 55px;
+            height: 55px;
+            border-radius: 10px;
+            border: 2px solid #1b5e20;
+            object-fit: cover;
+            box-shadow: 0 4px 10px rgba(26, 94, 32, 0.15);
+        }
+
+        h2 { color: #1b5e20; margin: 0; font-size: 20px; font-weight: 600; }
+        h3 { color: #2e7d32; font-size: 18px; margin-top: 25px; font-weight: 500; }
+        
+        .card { 
+            background: #fcfcfc; 
+            padding: 18px; 
+            margin-bottom: 15px; 
+            border-left: 4px solid #2e7d32; 
+            border-radius: 8px; 
+            font-size: 14px; 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            line-height: 1.6;
+        }
+
+        input, select { 
+            width: 100%; 
+            padding: 12px; 
+            margin: 8px 0; 
+            border: 1px solid #ccc; 
+            border-radius: 8px; 
+            box-sizing: border-box; 
+            font-family: 'Poppins', sans-serif; 
+            transition: 0.3s;
+        }
+
+        input:focus, select:focus {
+            border-color: #2e7d32;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.1);
+        }
+
+        button { 
+            padding: 12px 15px; 
+            background-color: #2e7d32; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 14px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            margin-top: 10px; 
+            width: 100%; 
+            transition: 0.3s;
+        }
+
         button:hover { background-color: #1b5e20; }
+        
         .btn-blue { background-color: #1976d2; }
-        .btn-logout { background-color: #455a64; width: auto; float: right; padding: 8px 15px; }
+        .btn-blue:hover { background-color: #1565c0; }
+        
+        .btn-logout { 
+            background-color: #455a64; 
+            width: auto; 
+            padding: 8px 15px; 
+            margin-top: 0;
+        }
+        .btn-logout:hover { background-color: #37474f; }
+
         .hidden { display: none; }
-        #message { text-align: center; font-weight: 500; margin-bottom: 10px; }
+        
+        #message { 
+            text-align: center; 
+            font-weight: 500; 
+            margin-bottom: 15px; 
+            padding: 10px;
+            border-radius: 8px;
+        }
     </style>
 </head>
 <body>
+
 <div class="container">
     <div class="header">
-        <h2>Welcome, <span id="roleDisplay"></span></h2>
+        <div class="header-left">
+            <img src="/logo.jpg" alt="AgriBridge" class="header-logo">
+            <h2>Welcome, <span id="roleDisplay"></span></h2>
+        </div>
         <button class="btn-logout" onclick="localStorage.clear(); window.location.href='/';">Logout</button>
     </div>
+
     <div id="message"></div>
 
-    <!-- SELLER VIEW -->
+    <!-- ================= SELLER VIEW ================= -->
     <div id="sellerView" class="hidden">
         <h3>Post New Item</h3>
         <form id="postForm">
-            <input type="text" id="product" placeholder="Product (e.g. Teff)" required>
+            <input type="text" id="product" placeholder="Product (e.g. Teff, Coffee)" required>
             <input type="text" id="grade" placeholder="Grade (e.g. Grade A)" required>
             <input type="number" id="price" placeholder="Price per kg (ETB)" required>
             <input type="number" id="stock" placeholder="Stock (kg)" required>
@@ -42,14 +157,15 @@
                 <option value="deal_from_stock">Deal from Stock</option>
             </select>
             <input type="text" id="location" placeholder="Location" value="Adama" required>
-            <button type="submit">Submit for Approval</button>
+            <button type="submit">Submit Listing</button>
         </form>
     </div>
 
-    <!-- BUYER VIEW -->
+    <!-- ================= BUYER VIEW ================= -->
     <div id="buyerView" class="hidden">
         <h3>Available Items</h3>
         <div id="buyerItems">Loading...</div>
+        
         <h3>Request Deal</h3>
         <form id="dealForm">
             <select id="dealItemId" required></select>
@@ -59,9 +175,10 @@
         </form>
     </div>
 
-    <!-- DEAL ROOM -->
-    <h3 style="border-top: 2px solid #eee; padding-top: 20px;">My Deal Room</h3>
+    <!-- ================= DEAL ROOM (All Roles) ================= -->
+    <h3 style="border-top: 2px solid #eee; padding-top: 25px;">My Deal Room</h3>
     <div id="dealList">Loading...</div>
+
 </div>
 
 <script>
@@ -69,7 +186,8 @@
     const token = localStorage.getItem('token');
     const role = localStorage.getItem('role');
 
-    if (!token) window.location.replace('/'); // Kick to login if no token
+    // Redirect if not logged in or if trying to access admin dashboard
+    if (!token) window.location.replace('/');
     if (role === 'Admin') window.location.replace('/admin.html');
 
     document.getElementById('roleDisplay').innerText = role ? role.toUpperCase() : 'USER';
@@ -78,8 +196,12 @@
 
     function showMsg(text, isError = false) {
         msg.innerText = text;
-        msg.style.color = isError ? 'red' : '#2e7d32';
-        setTimeout(() => msg.innerText = "", 5000);
+        msg.style.color = isError ? '#dc3545' : '#2e7d32';
+        msg.style.background = isError ? '#ffebee' : '#e8f5e9';
+        setTimeout(() => {
+            msg.innerText = "";
+            msg.style.background = "transparent";
+        }, 5000);
     }
 
     // SECURITY: Prevent XSS Injection
@@ -90,10 +212,11 @@
         }[tag]));
     }
 
+    // Show correct view based on role
     if (role === 'Seller') document.getElementById('sellerView').classList.remove('hidden');
     if (role === 'Buyer') document.getElementById('buyerView').classList.remove('hidden');
 
-    // --- SELLER LOGIC ---
+    // ================= SELLER LOGIC =================
     if (role === 'Seller') {
         document.getElementById('postForm').onsubmit = (e) => {
             e.preventDefault();
@@ -108,32 +231,42 @@
                     location: document.getElementById('location').value
                 })
             }).then(res => {
-                if(res.ok) { showMsg("Posted! Waiting for Admin Approval."); e.target.reset(); }
-                else showMsg("Error posting.", true);
+                if(res.ok) { 
+                    showMsg("Listing posted successfully!"); 
+                    e.target.reset(); 
+                } else {
+                    showMsg("Error posting listing.", true);
+                }
             });
         };
     }
 
-    // --- BUYER LOGIC ---
+    // ================= BUYER LOGIC =================
     if (role === 'Buyer') {
+        // Fetch available posts
         fetch(`${API}/posts`, { headers }).then(r => r.json()).then(d => {
             if (!d.data || d.data.length === 0) {
-                document.getElementById('buyerItems').innerHTML = "<p>No approved items available.</p>";
+                document.getElementById('buyerItems').innerHTML = "<p>No approved items available right now.</p>";
                 return;
             }
             
+            // Securely render available items
             document.getElementById('buyerItems').innerHTML = d.data.map(p => `
                 <div class="card">
-                    <b>${escapeHTML(p.product)}</b> (${escapeHTML(p.grade)}) - ${p.price} ETB/kg<br>
-                    Stock: ${p.onHandStock}kg | Location: ${escapeHTML(p.location)}
+                    <b style="font-size: 16px; color: #1b5e20;">${escapeHTML(p.product)}</b> (${escapeHTML(p.grade)})<br>
+                    <b>Price:</b> ${p.price} ETB/kg<br>
+                    <b>Stock:</b> ${p.onHandStock}kg<br>
+                    <b>Location:</b> ${escapeHTML(p.location)}
                 </div>
             `).join('');
             
+            // Populate dropdown for deal form
             document.getElementById('dealItemId').innerHTML = d.data.map(p => 
                 `<option value="${p.id}">${escapeHTML(p.product)} (${p.price} ETB)</option>`
             ).join('');
         });
 
+        // Create a deal
         document.getElementById('dealForm').onsubmit = (e) => {
             e.preventDefault();
             fetch(`${API}/deals`, {
@@ -145,13 +278,18 @@
                 })
             }).then(async res => {
                 const data = await res.json();
-                if (res.ok) { showMsg(`Deal created! Escrow needed: ${data.data.escrowAmount} ETB`); e.target.reset(); loadDeals(); }
-                else showMsg(data.error || "Error creating deal", true);
+                if (res.ok) { 
+                    showMsg(`Deal created! Escrow needed: ${data.data.escrowAmount} ETB`); 
+                    e.target.reset(); 
+                    loadDeals(); 
+                } else {
+                    showMsg(data.error || "Error creating deal", true);
+                }
             });
         };
     }
 
-    // --- DEAL ROOM LOGIC ---
+    // ================= DEAL ROOM LOGIC =================
     function loadDeals() {
         fetch(`${API}/deals/my`, { headers }).then(r => r.json()).then(d => {
             if (!d.data || d.data.length === 0) {
@@ -160,6 +298,7 @@
             }
             document.getElementById('dealList').innerHTML = d.data.map(deal => {
                 let btn = "";
+                
                 if (role === 'Buyer' && deal.dealState === 'requested') {
                     btn = `<button onclick="payEscrow('${deal.id}')">Pay 10% Escrow</button>`;
                 } else if (role === 'Seller' && deal.dealState === 'buyer_marked_deposit_paid') {
@@ -170,22 +309,36 @@
                     btn = `<span style="color:#2e7d32; font-weight:bold;">✅ Locked! Identities Revealed.</span>`;
                 }
 
+                // Show Identities only if locked
+                let identityInfo = "";
+                if (deal.dealState === 'deal_locked') {
+                    identityInfo = `
+                        <div style="margin-top: 10px; padding: 10px; background: #e8f5e9; border-radius: 5px;">
+                            <b>Seller:</b> ${escapeHTML(deal.sellerName)} (${escapeHTML(deal.sellerPhone)})<br>
+                            <b>Buyer:</b> ${escapeHTML(deal.buyerName)} (${escapeHTML(deal.buyerPhone)})
+                        </div>
+                    `;
+                }
+
                 return `
                 <div class="card" style="border-left-color: ${deal.dealState === 'deal_locked' ? '#7b1fa2' : '#f57c00'};">
                     <b>Status:</b> ${escapeHTML(deal.dealState.toUpperCase().replace(/_/g, ' '))}<br>
                     <b>Product:</b> ${escapeHTML(deal.product)} | <b>Qty:</b> ${deal.quantity}kg<br>
-                    <b>Total:</b> ${deal.dealValue} ETB | <b>Escrow:</b> ${deal.escrowAmount} ETB
-                    <div style="margin-top:10px;">${btn}</div>
+                    <b>Total Value:</b> ${deal.dealValue} ETB | <b>Escrow:</b> ${deal.escrowAmount} ETB
+                    ${identityInfo}
+                    <div style="margin-top:15px;">${btn}</div>
                 </div>`;
             }).join('');
         });
     }
 
+    // Initial load of deals
     loadDeals();
 
+    // ================= ACTION BUTTONS =================
     window.payEscrow = (id) => {
         const fd = new FormData();
-        fd.append('depositReference', 'BANK-REF-' + Math.floor(Math.random() * 10000));
+        fd.append('depositReference', 'BANK-REF-' + Math.floor(Math.random() * 100000));
         fd.append('proof', new Blob(['fake data'], { type: 'image/jpeg' }), 'proof.jpg');
         
         fetch(`${API}/deals/${id}/escrow/mark-paid`, { 
@@ -193,15 +346,23 @@
             headers: { 'Authorization': `Bearer ${token}` }, 
             body: fd 
         }).then(res => {
-            if (res.ok) { showMsg("Deposit marked! Waiting for Seller to accept."); loadDeals(); }
-            else showMsg("Failed to mark deposit.", true);
+            if (res.ok) { 
+                showMsg("Deposit marked! Waiting for Seller to accept."); 
+                loadDeals(); 
+            } else {
+                showMsg("Failed to mark deposit.", true);
+            }
         });
     };
 
     window.acceptDeal = (id) => {
-        fetch(`${API}/deals/${id}/accept`, { method: 'POST', headers }).then(() => {
-            showMsg("Deal accepted. Please confirm to lock.");
-            loadDeals();
+        fetch(`${API}/deals/${id}/accept`, { method: 'POST', headers }).then(res => {
+            if (res.ok) {
+                showMsg("Deal accepted. Please confirm to lock.");
+                loadDeals();
+            } else {
+                showMsg("Failed to accept deal.", true);
+            }
         });
     };
 
