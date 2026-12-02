@@ -1,5 +1,6 @@
 const multer = require('multer');
 
+// Store file in memory temporarily
 const storage = multer.memoryStorage();
 
 const fileFilter = (req, file, cb) => {
@@ -20,4 +21,5 @@ const upload = multer({
   fileFilter: fileFilter,
 });
 
+// CRITICAL: Export as an object so `const { upload } = require(...)` works
 module.exports = { upload };
