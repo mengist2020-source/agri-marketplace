@@ -17,27 +17,57 @@
             padding: 20px;
             box-sizing: border-box;
         }
+        
         .logo-container { text-align: center; margin-bottom: 20px; }
         .logo-container img { width: 160px; border-radius: 15px; box-shadow: 0 10px 25px rgba(26, 94, 32, 0.15); background: white; padding: 5px; }
+        
         .container { max-width: 350px; width: 100%; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.08); }
         h2 { text-align: center; color: #1a5e20; margin-top: 0; margin-bottom: 20px; }
         
-        .input-group { position: relative; margin: 10px 0; }
-        .input-group input { width: 100%; padding: 12px; padding-right: 40px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 14px; }
+        /* Input Container */
+        .input-group { position: relative; margin: 15px 0; }
+        
+        /* Input Fields */
+        .input-group input { 
+            width: 100%; 
+            padding: 12px; 
+            padding-right: 45px; /* Space for the eye icon */
+            border: 1px solid #ccc; 
+            border-radius: 8px; 
+            box-sizing: border-box; 
+            font-size: 14px; 
+        }
         .input-group input:focus { border-color: #1a5e20; outline: none; box-shadow: 0 0 0 3px rgba(26, 94, 32, 0.1); }
         
-        .toggle-password { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #888; display: flex; align-items: center; }
+        /* Eye Icon Styling */
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #888;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
         .toggle-password:hover { color: #1a5e20; }
         
-        button { width: 100%; padding: 14px; background-color: #1a5e20; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: 0.3s; }
+        button { 
+            width: 100%; padding: 14px; background-color: #1a5e20; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: 0.3s; 
+        }
         button:hover:not(:disabled) { background-color: #144a19; }
         button:disabled { background-color: #7fa8d4; cursor: not-allowed; }
+        
         .error-msg { color: #dc3545; text-align: center; margin-top: 15px; font-weight: bold; font-size: 14px; background: #ffebee; padding: 10px; border-radius: 6px; display: none; }
         .error-msg:not(:empty) { display: block; }
+        
         .back-link { display: block; text-align: center; margin-top: 20px; color: #1a5e20; text-decoration: none; font-size: 14px; font-weight: 500;}
+        .back-link:hover { text-decoration: underline; }
     </style>
 </head>
 <body>
+
     <div class="logo-container">
         <img src="/logo.jpg" alt="AgriBridge Ethiopia">
     </div>
@@ -45,11 +75,17 @@
     <div class="container">
         <h2>System Login</h2>
         <form id="loginForm">
+            
+            <!-- USERNAME (PHONE) -->
             <div class="input-group">
-                <input type="text" name="phone" placeholder="Phone Number" autocomplete="username" required>
+                <input type="text" name="phone" placeholder="Phone Number (Username)" autocomplete="username" required>
             </div>
+            
+            <!-- PASSWORD WITH EYE ICON -->
             <div class="input-group">
                 <input type="password" id="passwordInput" name="password" placeholder="Password" autocomplete="current-password" required>
+                
+                <!-- The Eye Symbol -->
                 <span class="toggle-password" onclick="togglePassword()">
                     <svg id="eyeIcon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -57,6 +93,7 @@
                     </svg>
                 </span>
             </div>
+
             <button type="submit" id="submitBtn">Login</button>
             <div id="errorMessage" class="error-msg" role="alert"></div>
         </form>
@@ -64,20 +101,27 @@
     </div>
 
 <script>
+    // 🟢 FUNCTION TO SHOW/HIDE PASSWORD
     function togglePassword() {
         const input = document.getElementById('passwordInput');
         const icon = document.getElementById('eyeIcon');
+        
         if (input.type === 'password') {
+            // Show the password
             input.type = 'text';
+            // Change icon to a "crossed-out eye"
             icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
             icon.style.color = '#1a5e20';
         } else {
+            // Hide the password
             input.type = 'password';
+            // Change icon back to a normal eye
             icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
             icon.style.color = '#888';
         }
     }
 
+    // LOGIN LOGIC
     const form = document.getElementById('loginForm');
     const submitBtn = document.getElementById('submitBtn');
     const errorDiv = document.getElementById('errorMessage');
@@ -85,6 +129,7 @@
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         errorDiv.innerText = ''; 
+
         const formData = new FormData(form);
         const data = Object.fromEntries(formData.entries());
 
@@ -97,6 +142,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)
             });
+            
             let result = {};
             try { result = await response.json(); } catch (err) {}
 
@@ -105,6 +151,7 @@
                 return;
             }
 
+            // Redirect based on role
             if (result.role === 'Admin') {
                 localStorage.setItem('adminToken', result.token);
                 window.location.replace('/admin.html');
@@ -115,6 +162,7 @@
                 localStorage.setItem('name', result.name || 'User'); 
                 window.location.replace('/dashboard.html');
             }
+
         } catch (error) {
             errorDiv.innerText = "Network error. Please try again.";
         } finally {
