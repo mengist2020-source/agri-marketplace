@@ -46,6 +46,8 @@ app.post('/api/deals/:id/confirm', requireAuth, dealController.confirmDeal);
 // Escrow Routes (Multer handles the file upload here)
 app.post('/api/deals/:id/escrow/mark-paid', requireRole('Buyer'), upload.single('proof'), escrowController.markDepositPaid);
 
+// ==========================================
+
 // Serve HTML Pages
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, '../public/index.html')));
 
