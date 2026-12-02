@@ -1,3 +1,47 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  tradeLicense String
+  tinNumber    String
+  role         String   @default("Buyer")
+  city         String   @default("Adama")
+  phone        String   @unique
+  password     String
+  status       String   @default("Pending")
+  codedId      String?  @unique
+  createdAt    DateTime @default(now())
+  
+  // Relations
+  posts        Post[]
+  deals        DealRequest[]
+}
+
+model Post {
+  id           Int      @id @default(autoincrement())
+  product      String
+  grade        String
+  price        Float
+  onHandStock  Float
+  pricingModel String
+  location     String
+  status       String   @default("Pending")
+  sellerId     Int
+  seller       User     @relation(fields: [sellerId], references: [id])
+  createdAt    DateTime @default(now())
+  
+  // Relations
+  deals        DealRequest[]
+}
+
 model DealRequest {
   id             Int      @id @default(autoincrement())
   postId         Int
@@ -22,6 +66,7 @@ model DealRequest {
   dealLockedAt   DateTime?
   createdAt      DateTime @default(now())
   
+  // Relations
   post           Post     @relation(fields: [postId], references: [id])
   buyer          User     @relation(fields: [buyerId], references: [id])
 }
