@@ -18,17 +18,16 @@
         .role-badge { padding: 5px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; color: white; }
         .role-Buyer { background-color: #007bff; }
         .role-Seller { background-color: #28a745; }
+        .role-Admin { background-color: #6f42c1; }
         .loading { text-align: center; font-size: 18px; color: #555; margin-top: 20px; }
         .error { color: red; text-align: center; margin-top: 20px; }
     </style>
 </head>
 <body>
-
     <div class="header">
         <h1>Admin Dashboard - Registered Users</h1>
         <button onclick="logout()" class="logout-btn">Logout</button>
     </div>
-
     <div class="container">
         <div id="loadingMessage" class="loading">Loading users...</div>
         <div id="errorMessage" class="error"></div>
@@ -36,13 +35,7 @@
         <table id="usersTable" style="display: none;">
             <thead>
                 <tr>
-                    <th>ID</th>
-                    <th>Name</th>
-                    <th>Trade License</th>
-                    <th>TIN (10 Digits)</th>
-                    <th>Role</th>
-                    <th>City</th>
-                    <th>Phone</th>
+                    <th>ID</th><th>Name</th><th>Trade License</th><th>TIN (10 Digits)</th><th>Role</th><th>City</th><th>Phone</th>
                 </tr>
             </thead>
             <tbody id="usersBody"></tbody>
@@ -50,58 +43,66 @@
     </div>
 
     <script>
-        // 1. Check for token immediately. If none, kick to login.
-        const token = localStorage.getItem('adminToken');
-        if (!token) {
-            window.location.href = '/admin-login.html';
-        }
-
-        // 2. Logout function
         function logout() {
             localStorage.removeItem('adminToken');
-            window.location.href = '/admin-login.html';
+            window.location.replace('/admin-login.html');
         }
 
-        // 3. Fetch Data with Token
         document.addEventListener('DOMContentLoaded', async () => {
+            const token = localStorage.getItem('adminToken');
+            if (!token) return logout();
+
             try {
                 const response = await fetch('/api/admin/users', {
-                    headers: {
-                        'Authorization': `Bearer ${token}` // Send the token to backend
-                    }
+                    headers: { 'Authorization': `Bearer ${token}` }
                 });
                 
-                if (response.status === 401) {
-                    // Token expired or invalid
-                    logout(); 
-                    return;
-                }
+                if (response.status === 401 || response.status === 403) return logout();
+
+                let users = [];
+                try { users = await response.json(); } catch(e){}
 
                 if (!response.ok) throw new Error('Failed to fetch data.');
 
-                const users = await response.json();
-                
                 document.getElementById('loadingMessage').style.display = 'none';
                 document.getElementById('usersTable').style.display = 'table';
                 const tbody = document.getElementById('usersBody');
 
                 if (users.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No users registered yet.</td></tr>';
+                    const tr = document.createElement('tr');
+                    const td = document.createElement('td');
+                    td.colSpan = 7;
+                    td.style.textAlign = 'center';
+                    td.textContent = 'No users registered yet.';
+                    tr.appendChild(td);
+                    tbody.appendChild(tr);
                     return;
                 }
 
+                // SECURE DOM RENDERING (Prevents XSS)
                 users.forEach(user => {
-                    const row = document.createElement('tr');
-                    row.innerHTML = `
-                        <td>${user.id}</td>
-                        <td>${user.name}</td>
-                        <td>${user.tradeLicense}</td>
-                        <td><strong>${user.tinNumber}</strong></td>
-                        <td><span class="role-badge role-${user.role}">${user.role}</span></td>
-                        <td>${user.city}</td>
-                        <td>${user.phone}</td>
-                    `;
-                    tbody.appendChild(row);
+                    const tr = document.createElement('tr');
+                    
+                    const idTd = document.createElement('td'); idTd.textContent = user.id;
+                    const nameTd = document.createElement('td'); nameTd.textContent = user.name;
+                    const licTd = document.createElement('td'); licTd.textContent = user.tradeLicense;
+                    const tinTd = document.createElement('td'); 
+                    const strong = document.createElement('strong'); strong.textContent = user.tinNumber;
+                    tinTd.appendChild(strong);
+                    
+                    const roleTd = document.createElement('td');
+                    const badge = document.createElement('span');
+                    const safeRole = ['Admin', 'Buyer', 'Seller'].includes(user.role) ? user.role : 'Buyer';
+                    badge.className = `role-badge role-${safeRole}`;
+                    badge.textContent = safeRole;
+                    roleTd.appendChild(badge);
+
+                    const cityTd = document.createElement('td'); cityTd.textContent = user.city;
+                    const phoneTd = document.createElement('td'); phoneTd.textContent = user.phone;
+
+                    tr.appendChild(idTd); tr.appendChild(nameTd); tr.appendChild(licTd); 
+                    tr.appendChild(tinTd); tr.appendChild(roleTd); tr.appendChild(cityTd); tr.appendChild(phoneTd);
+                    tbody.appendChild(tr);
                 });
 
             } catch (error) {
