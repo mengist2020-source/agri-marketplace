@@ -3,168 +3,171 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AgriBridge Admin</title>
+    <title>Admin Panel - AgriBridge</title>
     <style>
-        body { font-family: Arial, sans-serif; background: #f3f4f6; margin: 0; padding: 20px; }
-        .header { background: #15803d; color: white; padding: 15px 20px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .container { max-width: 800px; margin: 0 auto; }
-        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; border-left: 5px solid #ccc; }
-        .state-pending { border-left-color: #3b82f6; }
-        .state-signing { border-left-color: #8b5cf6; }
-        .box { background: #f9fafb; padding: 15px; border: 1px solid #e5e7eb; border-radius: 6px; margin: 15px 0; }
-        input, select { width: 100%; padding: 10px; margin: 5px 0 15px 0; border: 1px solid #d1d5db; border-radius: 4px; box-sizing: border-box; }
-        button { padding: 12px; background: #15803d; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; }
-        button:hover { background: #166534; }
-        .btn-blue { background: #3b82f6; }
-        .btn-blue:hover { background: #2563eb; }
-        .hidden { display: none; }
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap');
+        body { font-family: 'Poppins', sans-serif; margin: 0; background: #f4f7f6; padding: 20px; }
+        .header { background: #1b5e20; color: white; padding: 15px 20px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .header h1 { margin: 0; font-size: 20px; }
+        .btn { padding: 8px 15px; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; color: white; }
+        .btn-red { background: #d32f2f; }
+        .btn-green { background: #2e7d32; }
+        .btn-blue { background: #1976d2; }
+        .section { background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        h2 { color: #333; font-size: 18px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .card { border: 1px solid #e0e0e0; padding: 15px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .card-info { font-size: 14px; line-height: 1.6; }
+        .card-info b { color: #1b5e20; }
+        .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .status-pending { background: #fff3e0; color: #f57c00; }
+        .status-approved { background: #e8f5e9; color: #2e7d32; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <div class="header">
-        <h2>AgriBridge Admin Panel</h2>
-        <button style="width: auto; padding: 8px 15px; background: #dc2626;" onclick="window.location.reload()">Refresh</button>
+<div class="header">
+    <h1>AgriBridge Admin Panel</h1>
+    <div>
+        <button class="btn btn-green" onclick="loadAllData()">Refresh</button>
+        <button class="btn btn-red" onclick="logout()">Logout</button>
     </div>
+</div>
 
-    <div id="admin-app"></div>
+<div id="message" style="text-align: center; margin-bottom: 10px; font-weight: bold;"></div>
+
+<!-- USERS SECTION -->
+<div class="section">
+    <h2>👥 User Approvals</h2>
+    <div id="usersList">Loading users...</div>
+</div>
+
+<!-- POSTS SECTION -->
+<div class="section">
+    <h2>📦 Post Approvals</h2>
+    <div id="postsList">Loading posts...</div>
+</div>
+
+<!-- DEALS SECTION -->
+<div class="section">
+    <h2>🤝 Deal Approvals</h2>
+    <div id="dealsList">Loading deals...</div>
 </div>
 
 <script>
-    // FOR TESTING: Replace this with your actual Deal ID from the database
-    const dealId = "YOUR_DEAL_ID_HERE"; 
+    const API = "/api";
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('role');
 
-    async function loadAdminDeal() {
+    if (!token || role !== 'Admin') {
+        window.location.href = '/admin-login.html';
+    }
+
+    const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
+    const msg = document.getElementById('message');
+
+    function showMsg(text, isError = false) {
+        msg.innerText = text;
+        msg.style.color = isError ? '#d32f2f' : '#2e7d32';
+        setTimeout(() => { msg.innerText = ""; }, 3000);
+    }
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = '/admin-login.html';
+    }
+
+    // Load all data
+    async function loadAllData() {
+        await loadUsers();
+        await loadPosts();
+        await loadDeals();
+    }
+
+    // 1. USERS
+    async function loadUsers() {
         try {
-            const response = await fetch(`/api/deals/${dealId}`);
-            if (!response.ok) throw new Error("Deal not found");
-            const deal = await response.json();
-            renderAdminUI(deal);
-        } catch (error) {
-            document.getElementById('admin-app').innerHTML = `<p style="color:red">Error: ${error.message}</p>`;
-        }
-    }
-
-    function renderAdminUI(deal) {
-        const app = document.getElementById('admin-app');
-
-        // 1. ADMIN SEES PENDING ESCROW
-        if (deal.status === 'PENDING_ESCROW_VERIFICATION') {
-            app.innerHTML = `
-                <div class="card state-pending">
-                    <h3>⚠️ Action Required: Verify Escrow</h3>
-                    <p><b>Buyer:</b> ${deal.buyerId}</p>
-                    <p><b>Amount to Verify:</b> ${deal.escrowAmount.toLocaleString()} ETB (10%)</p>
-                    
-                    <div class="box">
-                        <p><b>Payment Method:</b> ${deal.paymentMethod || 'Not specified'}</p>
-                        <p><b>Transaction Number:</b> ${deal.escrowTxnNumber}</p>
-                    </div>
-
-                    <form id="verifyForm">
-                        <label>Fix Signing Date & Time</label>
-                        <input type="datetime-local" id="signTime" required>
-                        
-                        <label>Signing Location</label>
-                        <input type="text" id="signLocation" value="AgriBridge Head Office" required>
-                        
-                        <button type="submit" class="btn-blue">✅ Verify Funds & Fix Signing Time</button>
-                    </form>
-                </div>
-            `;
-
-            document.getElementById('verifyForm').onsubmit = async (e) => {
-                e.preventDefault();
-                await fetch(`/api/admin/deals/${dealId}/verify-escrow`, {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({
-                        signingDateTime: document.getElementById('signTime').value,
-                        signingLocation: document.getElementById('signLocation').value
-                    })
-                });
-                loadAdminDeal();
-            };
-        }
-
-        // 2. ADMIN SEES SIGNATURE INITIATED (At the office)
-        else if (deal.status === 'SIGNATURE_INITIATED') {
-            const date = new Date(deal.signingDateTime).toLocaleString();
-            app.innerHTML = `
-                <div class="card state-signing">
-                    <h3>📅 Signing Initiated</h3>
-                    <p><b>Meeting Time:</b> ${date}</p>
-                    <p><b>Location:</b> ${deal.signingLocation}</p>
-                    
-                    <hr style="margin: 20px 0; border: 0; border-top: 1px solid #ccc;">
-
-                    <h4>Complete Signing (Office Visit)</h4>
-                    <form id="completeSignForm">
-                        <label>
-                            <input type="checkbox" id="kycCheck" required style="width: auto;"> 
-                            I have verified the physical Kebele ID / Trade License.
-                        </label>
-
-                        <label>Select Contract Path:</label>
-                        <select id="contractType" required>
-                            <option value="">-- Select --</option>
-                            <option value="ECX">Path A: Official ECX Contract</option>
-                            <option value="DIRECT">Path B: Direct Selling/Buying (Outside ECX)</option>
-                        </select>
-
-                        <div id="ecxFields" class="hidden">
-                            <label>ECX Contract Number</label>
-                            <input type="text" id="ecxNumber" placeholder="e.g. ECX-99821">
-                            <label>ECX Receipt URL (Optional)</label>
-                            <input type="text" id="ecxUrl" placeholder="https://...">
-                        </div>
-
-                        <button type="submit" style="background:#8b5cf6">Complete Signing & Proceed</button>
-                    </form>
-                </div>
-            `;
-
-            // Show/hide ECX fields based on dropdown
-            document.getElementById('contractType').onchange = (e) => {
-                const ecxFields = document.getElementById('ecxFields');
-                if (e.target.value === 'ECX') {
-                    ecxFields.classList.remove('hidden');
-                } else {
-                    ecxFields.classList.add('hidden');
-                }
-            };
-
-            document.getElementById('completeSignForm').onsubmit = async (e) => {
-                e.preventDefault();
-                await fetch(`/api/admin/deals/${dealId}/complete-signing`, {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({
-                        kycVerified: document.getElementById('kycCheck').checked,
-                        contractType: document.getElementById('contractType').value,
-                        ecxContractNumber: document.getElementById('ecxNumber').value,
-                        ecxReceiptUrl: document.getElementById('ecxUrl').value
-                    })
-                });
-                loadAdminDeal();
-                alert("Signing Complete. Check Buyer dashboard for next steps.");
-            };
-        }
-
-        // 3. OTHER STATES (Just show the status so admin knows where it is)
-        else {
-            app.innerHTML = `
+            const res = await fetch(`${API}/admin/users`, { headers });
+            const data = await res.json();
+            
+            if (!data || data.length === 0) return document.getElementById('usersList').innerHTML = "<p>No users found.</p>";
+            
+            document.getElementById('usersList').innerHTML = data.map(user => `
                 <div class="card">
-                    <h3>Current Deal Status: ${deal.status}</h3>
-                    <p>No action required from Admin right now.</p>
+                    <div class="card-info">
+                        <b>${user.name}</b> (${user.role})<br>
+                        Phone: ${user.phone} | Status: <span class="status-badge ${user.status === 'Approved' ? 'status-approved' : 'status-pending'}">${user.status}</span>
+                    </div>
+                    ${user.status === 'Pending' ? `<button class="btn btn-green" onclick="approveUser(${user.id})">Approve</button>` : `<span>ID: ${user.codedId}</span>`}
                 </div>
-            `;
-        }
+            `).join('');
+        } catch (err) { console.error(err); }
     }
 
-    loadAdminDeal();
-</script>
+    async function approveUser(id) {
+        try {
+            const res = await fetch(`${API}/admin/users/${id}/approve`, { method: 'POST', headers });
+            if (res.ok) { showMsg("User Approved!"); loadUsers(); }
+        } catch (err) { showMsg("Error approving user", true); }
+    }
 
+    // 2. POSTS
+    async function loadPosts() {
+        try {
+            const res = await fetch(`${API}/admin/posts`, { headers });
+            const data = await res.json();
+            
+            if (!data || data.length === 0) return document.getElementById('postsList').innerHTML = "<p>No posts found.</p>";
+            
+            document.getElementById('postsList').innerHTML = data.map(post => `
+                <div class="card">
+                    <div class="card-info">
+                        <b>${post.product}</b> (${post.grade})<br>
+                        Price: ${post.price} ETB | Stock: ${post.onHandStock}kg<br>
+                        Seller: ${post.seller.name}
+                    </div>
+                    ${post.status === 'Pending' ? `<button class="btn btn-blue" onclick="approvePost(${post.id})">Approve</button>` : `<span class="status-badge status-approved">Live</span>`}
+                </div>
+            `).join('');
+        } catch (err) { console.error(err); }
+    }
+
+    async function approvePost(id) {
+        try {
+            const res = await fetch(`${API}/admin/posts/${id}/approve`, { method: 'POST', headers });
+            if (res.ok) { showMsg("Post Approved!"); loadPosts(); }
+        } catch (err) { showMsg("Error approving post", true); }
+    }
+
+    // 3. DEALS
+    async function loadDeals() {
+        try {
+            const res = await fetch(`${API}/admin/deals`, { headers });
+            const data = await res.json();
+            
+            if (!data || data.length === 0) return document.getElementById('dealsList').innerHTML = "<p>No deals found.</p>";
+            
+            document.getElementById('dealsList').innerHTML = data.map(deal => `
+                <div class="card">
+                    <div class="card-info">
+                        <b>Deal #${deal.id}</b> - ${deal.post.product}<br>
+                        Buyer: ${deal.buyer.name} | Value: ${deal.dealValue} ETB<br>
+                        Status: <span class="status-badge ${deal.adminApproved ? 'status-approved' : 'status-pending'}">${deal.adminApproved ? 'Approved' : 'Pending'}</span>
+                    </div>
+                    ${!deal.adminApproved ? `<button class="btn btn-green" onclick="approveDeal(${deal.id})">Approve</button>` : ''}
+                </div>
+            `).join('');
+        } catch (err) { console.error(err); }
+    }
+
+    async function approveDeal(id) {
+        try {
+            const res = await fetch(`${API}/admin/deals/${id}/approve`, { method: 'POST', headers });
+            if (res.ok) { showMsg("Deal Approved!"); loadDeals(); }
+        } catch (err) { showMsg("Error approving deal", true); }
+    }
+
+    // Initialize on page load
+    loadAllData();
+</script>
 </body>
 </html>
