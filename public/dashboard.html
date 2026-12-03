@@ -78,7 +78,6 @@
     const userName = localStorage.getItem('name') || 'User';
 
     if (!token) window.location.replace('/admin-login.html');
-    if (role === 'Admin') window.location.replace('/admin.html');
 
     document.getElementById('userNameDisplay').innerText = userName;
     document.getElementById('codedIdDisplay').innerText = `System ID: ${codedId}`;
@@ -98,6 +97,19 @@
         return String(str).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag]));
     }
 
+    // 🟢 NETWORK RETRY HELPER (Fixes Render cold start)
+    async function safeFetch(url, options) {
+        try {
+            const res = await fetch(url, options);
+            return res;
+        } catch (err) {
+            showMsg("Waking up server (this takes 30s)...", false);
+            // Wait 3 seconds and try one more time
+            await new Promise(r => setTimeout(r, 3000));
+            return await fetch(url, options);
+        }
+    }
+
     if (role === 'Seller') document.getElementById('sellerView').classList.remove('hidden');
     if (role === 'Buyer') document.getElementById('buyerView').classList.remove('hidden');
 
@@ -105,7 +117,7 @@
     if (role === 'Seller') {
         document.getElementById('postForm').onsubmit = (e) => {
             e.preventDefault();
-            fetch(`${API}/posts`, {
+            safeFetch(`${API}/posts`, {
                 method: 'POST', headers,
                 body: JSON.stringify({
                     product: document.getElementById('product').value,
@@ -123,7 +135,7 @@
 
     // ================= BUYER LOGIC =================
     if (role === 'Buyer') {
-        fetch(`${API}/posts`, { headers }).then(r => r.json()).then(d => {
+        safeFetch(`${API}/posts`, { headers }).then(r => r.json()).then(d => {
             if (!d.data || d.data.length === 0) {
                 document.getElementById('buyerItems').innerHTML = "<p>No approved items available right now.</p>";
                 return;
@@ -142,7 +154,7 @@
 
         document.getElementById('dealForm').onsubmit = (e) => {
             e.preventDefault();
-            fetch(`${API}/deals`, {
+            safeFetch(`${API}/deals`, {
                 method: 'POST', headers,
                 body: JSON.stringify({
                     postId: document.getElementById('dealItemId').value,
@@ -159,7 +171,7 @@
 
     // ================= DEAL ROOM LOGIC =================
     function loadDeals() {
-        fetch(`${API}/deals/my`, { headers }).then(r => r.json()).then(d => {
+        safeFetch(`${API}/deals/my`, { headers }).then(r => r.json()).then(d => {
             if (!d.data || d.data.length === 0) {
                 document.getElementById('dealList').innerHTML = "<p>No active deals.</p>";
                 return;
@@ -167,7 +179,6 @@
             document.getElementById('dealList').innerHTML = d.data.map(deal => {
                 let btn = "";
                 
-                // BUYER ACTIONS
                 if (role === 'Buyer') {
                     if (!deal.adminApproved) {
                         btn = `<div class="badge-pending">⏳ Waiting for Admin Approval</div>`;
@@ -177,7 +188,6 @@
                         btn = `<button class="btn-blue" onclick="confirmDeal('${deal.id}')">Confirm & Lock Deal</button>`;
                     }
                 } 
-                // SELLER ACTIONS
                 else if (role === 'Seller') {
                     if (deal.dealState === 'buyer_marked_deposit_paid') {
                         btn = `<button class="btn-blue" onclick="acceptDeal('${deal.id}')">Accept Deal (Escrow Received)</button>`;
@@ -188,7 +198,6 @@
                     }
                 }
 
-                // SHOW BANK DETAILS IF PAID
                 let bankInfo = "";
                 if (deal.bankName && deal.transactionRef) {
                     bankInfo = `
@@ -208,6 +217,8 @@
                     <div style="margin-top:15px;">${btn}</div>
                 </div>`;
             }).join('');
+        }).catch(() => {
+            document.getElementById('dealList').innerHTML = "<p>Error loading deals. Server might be waking up. Refresh in 30s.</p>";
         });
     }
 
@@ -221,29 +232,24 @@
         const transactionRef = prompt("Enter the Transaction Reference Number from your receipt:");
         if (!transactionRef) return;
 
-        fetch(`${API}/deals/${id}/escrow/mark-paid`, { 
-            method: 'POST', 
-            headers: headers,
+        safeFetch(`${API}/deals/${id}/escrow/mark-paid`, { 
+            method: 'POST', headers: headers,
             body: JSON.stringify({ bankName, transactionRef })
         }).then(async res => {
             const data = await res.json();
-            if (res.ok) { 
-                showMsg("Payment details submitted! Waiting for Seller."); 
-                loadDeals(); 
-            } else {
-                showMsg(data.error || "Failed to submit payment details.", true);
-            }
+            if (res.ok) { showMsg("Payment details submitted! Waiting for Seller."); loadDeals(); } 
+            else { showMsg(data.error || "Failed to submit payment details.", true); }
         });
     };
 
     window.acceptDeal = (id) => {
-        fetch(`${API}/deals/${id}/accept`, { method: 'POST', headers }).then(res => {
+        safeFetch(`${API}/deals/${id}/accept`, { method: 'POST', headers }).then(res => {
             if (res.ok) { showMsg("Deal accepted. Waiting for buyer to lock."); loadDeals(); }
         });
     };
 
     window.confirmDeal = (id) => {
-        fetch(`${API}/deals/${id}/confirm`, { method: 'POST', headers }).then(async res => {
+        safeFetch(`${API}/deals/${id}/confirm`, { method: 'POST', headers }).then(async res => {
             const data = await res.json();
             if (res.ok && data.data && data.data.dealState === 'deal_locked') {
                 showMsg("Deal Fully Locked! Identities revealed.");
