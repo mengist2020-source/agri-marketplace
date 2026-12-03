@@ -40,8 +40,8 @@ const requireRole = (role) => (req, res, next) => {
 };
 
 // --- ROUTES ---
-app.post('/api/auth/login', authController.login);
 app.post('/api/auth/register', authController.register);
+app.post('/api/auth/login', authController.login);
 
 app.get('/api/admin/users', requireAuth, requireRole('Admin'), authController.getUsers);
 app.post('/api/admin/users/:id/approve', requireAuth, requireRole('Admin'), authController.approveUser);
