@@ -10,7 +10,7 @@ function serializeDeal(deal, role) {
         dealState: deal.dealState,
         adminApproved: deal.adminApproved,
         
-        // 🟢 NEW: Send Bank Details
+        // 🟢 Send Bank Details to Frontend
         bankName: deal.bankName,
         transactionRef: deal.transactionRef,
         
