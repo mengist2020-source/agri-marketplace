@@ -7,9 +7,7 @@ exports.getAllPosts = async (req, res) => {
             include: { seller: { select: { name: true } } }
         });
         res.json({ ok: true, data: posts });
-    } catch (error) {
-        res.status(500).json({ error: "Failed to load posts." });
-    }
+    } catch (error) { res.status(500).json({ error: "Failed to load posts." }); }
 };
 
 exports.createPost = async (req, res) => {
@@ -20,14 +18,12 @@ exports.createPost = async (req, res) => {
                 grade: req.body.grade,
                 price: Number(req.body.price),
                 onHandStock: Number(req.body.onHandStock),
-                pricingModel: req.body.pricingModel,
+                pricingModel: req.body.pricingModel || "Fixed",
                 location: req.body.location,
                 sellerId: req.user.userId,
                 status: 'live' 
             }
         });
         res.json({ ok: true, data: post });
-    } catch (error) {
-        res.status(500).json({ error: "Failed to create post." });
-    }
+    } catch (error) { res.status(500).json({ error: "Failed to create post." }); }
 };
