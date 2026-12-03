@@ -1,48 +1,99 @@
-document.getElementById('loginForm').onsubmit = async (e) => {
-    e.preventDefault();
-    showMsg("Waking up server (may take 30s)...", false);
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Login - AgriBridge Ethiopia</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap');
+        body { font-family: 'Poppins', sans-serif; margin: 0; min-height: 100vh; background: linear-gradient(135deg, #e8f5e9 0%, #ffffff 100%); display: flex; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; }
+        .container { background: #fff; max-width: 400px; width: 100%; padding: 40px 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); text-align: center; }
+        .logo { width: 100px; margin-bottom: 20px; }
+        h2 { color: #1b5e20; margin-bottom: 20px; font-weight: 600; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-family: 'Poppins', sans-serif; background: #f5f5f5; }
+        button { width: 100%; padding: 12px; background-color: #2e7d32; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 15px; transition: 0.3s; }
+        button:hover { background-color: #1b5e20; }
+        #message { font-weight: 500; margin-bottom: 15px; padding: 10px; border-radius: 8px; display: none; }
+        .link { margin-top: 20px; display: block; color: #1976d2; text-decoration: none; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Update the logo path if your logo is named differently -->
+    <img src="/logo.jpg" alt="AgriBridge Logo" class="logo" onerror="this.style.display='none'">
+    <h2>System Login</h2>
     
-    const payload = {
-        phone: document.getElementById('phone').value,
-        password: document.getElementById('password').value
-    };
+    <div id="message"></div>
 
-    try {
-        // 1. Attempt Login
-        let res = await fetch('/api/auth/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        }).catch(async () => {
-             // If network fails (Render cold start), wait 3 seconds and retry ONCE
-             showMsg("Still waking up... please wait.", false);
-             await new Promise(r => setTimeout(r, 4000));
-             return await fetch('/api/auth/login', {
-                 method: 'POST',
-                 headers: { 'Content-Type': 'application/json' },
-                 body: JSON.stringify(payload)
-             });
-        });
+    <form id="loginForm">
+        <input type="text" id="phone" placeholder="Phone Number (+251...)" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <button type="submit">Login</button>
+    </form>
+    
+    <!-- Link to registration if they need it -->
+    <a href="/register.html" class="link">Don't have an account? Register here</a>
+</div>
 
-        const data = await res.json();
-        
-        if (!res.ok) {
-            return showMsg(data.error || "Login failed", true);
-        }
+<script>
+    const msg = document.getElementById('message');
 
-        // 2. Save Token and Redirect
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('role', data.role);
-        localStorage.setItem('name', data.name);
-        localStorage.setItem('codedId', data.codedId);
-        
-        if (data.role === 'Admin') {
-            window.location.href = '/admin.html';
-        } else {
-            window.location.href = '/dashboard.html';
-        }
-
-    } catch (err) {
-        showMsg("Network error. Server might be completely down.", true);
+    function showMsg(text, isError = false) {
+        msg.innerText = text;
+        msg.style.display = 'block';
+        msg.style.color = isError ? '#dc3545' : '#2e7d32';
+        msg.style.background = isError ? '#ffebee' : '#e8f5e9';
     }
-};
+
+    document.getElementById('loginForm').onsubmit = async (e) => {
+        e.preventDefault();
+        showMsg("Waking up server (may take 30s)...", false);
+        
+        const payload = {
+            phone: document.getElementById('phone').value,
+            password: document.getElementById('password').value
+        };
+
+        try {
+            // 1. Attempt Login
+            let res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).catch(async () => {
+                 // If network fails (Render cold start), wait 3 seconds and retry ONCE
+                 showMsg("Still waking up... please wait.", false);
+                 await new Promise(r => setTimeout(r, 4000));
+                 return await fetch('/api/auth/login', {
+                     method: 'POST',
+                     headers: { 'Content-Type': 'application/json' },
+                     body: JSON.stringify(payload)
+                 });
+            });
+
+            const data = await res.json();
+            
+            if (!res.ok) {
+                return showMsg(data.error || "Login failed", true);
+            }
+
+            // 2. Save Token and Redirect
+            localStorage.setItem('token', data.token);
+            localStorage.setItem('role', data.role);
+            localStorage.setItem('name', data.name);
+            localStorage.setItem('codedId', data.codedId);
+            
+            if (data.role === 'Admin') {
+                window.location.href = '/admin.html';
+            } else {
+                window.location.href = '/dashboard.html';
+            }
+
+        } catch (err) {
+            showMsg("Network error. Server might be completely down.", true);
+        }
+    };
+</script>
+</body>
+</html>
