@@ -94,3 +94,25 @@ exports.approveDeal = async (req, res) => {
         res.json({ ok: true, data: deal });
     } catch (error) { res.status(500).json({ error: error.message }); }
 };
+exports.register = async (req, res) => {
+    try {
+        const { name, tradeLicense, tinNumber, role, city, phone, password } = req.body;
+        const hashedPassword = await bcrypt.hash(password, 10);
+        
+        const user = await prisma.user.create({
+            data: {
+                name,
+                tradeLicense,
+                tinNumber,
+                role,
+                city,
+                phone: String(phone).trim(),
+                password: hashedPassword
+            }
+        });
+        res.status(201).json({ ok: true, message: "User registered. Wait for admin approval." });
+    } catch (error) {
+        console.error("Register Error:", error);
+        res.status(500).json({ error: "Registration failed. Phone number might be in use." });
+    }
+};
