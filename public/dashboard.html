@@ -173,6 +173,8 @@
                         btn = `<div class="badge-pending">⏳ Waiting for Admin Approval</div>`;
                     } else if (deal.dealState === 'requested') {
                         btn = `<button onclick="payEscrow('${deal.id}')">Pay 10% Escrow</button>`;
+                    } else if (deal.dealState === 'seller_accepted') {
+                        btn = `<button class="btn-blue" onclick="confirmDeal('${deal.id}')">Confirm & Lock Deal</button>`;
                     }
                 } 
                 // SELLER ACTIONS
@@ -180,7 +182,7 @@
                     if (deal.dealState === 'buyer_marked_deposit_paid') {
                         btn = `<button class="btn-blue" onclick="acceptDeal('${deal.id}')">Accept Deal (Escrow Received)</button>`;
                     } else if (deal.dealState === 'seller_accepted') {
-                        btn = `<button class="btn-blue" onclick="confirmDeal('${deal.id}')">Confirm & Lock Deal</button>`;
+                        btn = `<span style="color:#f57c00; font-weight:bold;">⏳ Waiting for Buyer to confirm.</span>`;
                     } else if (deal.dealState === 'deal_locked') {
                         btn = `<span style="color:#2e7d32; font-weight:bold;">✅ Deal Locked!</span>`;
                     }
@@ -223,26 +225,27 @@
             method: 'POST', 
             headers: headers,
             body: JSON.stringify({ bankName, transactionRef })
-        }).then(res => {
+        }).then(async res => {
+            const data = await res.json();
             if (res.ok) { 
                 showMsg("Payment details submitted! Waiting for Seller."); 
                 loadDeals(); 
             } else {
-                showMsg("Failed to submit payment details.", true);
+                showMsg(data.error || "Failed to submit payment details.", true);
             }
         });
     };
 
     window.acceptDeal = (id) => {
         fetch(`${API}/deals/${id}/accept`, { method: 'POST', headers }).then(res => {
-            if (res.ok) { showMsg("Deal accepted. Please confirm to lock."); loadDeals(); }
+            if (res.ok) { showMsg("Deal accepted. Waiting for buyer to lock."); loadDeals(); }
         });
     };
 
     window.confirmDeal = (id) => {
         fetch(`${API}/deals/${id}/confirm`, { method: 'POST', headers }).then(async res => {
             const data = await res.json();
-            if (data.data && data.data.dealState === 'deal_locked') {
+            if (res.ok && data.data && data.data.dealState === 'deal_locked') {
                 showMsg("Deal Fully Locked! Identities revealed.");
             } else {
                 showMsg("Your confirmation saved. Waiting for the other party.");
